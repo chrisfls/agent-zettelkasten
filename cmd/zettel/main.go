@@ -14,7 +14,7 @@ import (
 )
 
 // version matches every plugin manifest; see version_test.go.
-const version = "0.4.0"
+const version = "0.5.0"
 
 const usage = `usage: zettel <command>
 

@@ -90,7 +90,7 @@ A GitHub Actions job was the alternative. It would need an Amp credential in the
 
 ### Release version
 
-`v0.4.0` was tagged at `6b9b366` and released on 2026-12-06, before this change's commits, so this change needs a new version, which Chris picks. The bump changes `version` in `cmd/zettel/main.go`, the three plugin manifests and `VERSION` in the Amp plugin together. The `v0.4.0` release closes task 11.3 of the archived `project-folders` change. The Amp release task runs after this change's tag.
+`v0.4.0` was tagged at `6b9b366` and released on 2026-12-06, before this change's commits, so this change releases `v0.5.0`, which Chris chose on 2026-12-06. The bump changes `version` in `cmd/zettel/main.go`, the three plugin manifests and `VERSION` in the Amp plugin together. The `v0.4.0` release closes task 11.3 of the archived `project-folders` change. The Amp release task runs after this change's tag.
 
 ## Risks / Trade-offs
 
