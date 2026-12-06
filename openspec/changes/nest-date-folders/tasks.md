@@ -16,11 +16,11 @@
 
 ## 4. Migrate `~/repos/zettelkasten` and the installed binary
 
-- [ ] 4.1 Build `go build -o ~/.local/bin/zettel ./cmd/zettel` from the commit of group 2 and verify `zettel --version` prints `0.4.0` and `zettel check` in a scratch archive exits 0.
-- [ ] 4.2 Write `~/scratch/zk-migration/relayout.py` as described in `design.md` decision 3, outside this repository, and verify a dry run on a scratch copy of three notes lists three moves and a copy with a mismatched date, a non-ID name or a taken destination stops with no change.
-- [ ] 4.3 In `~/repos/zettelkasten`, count notes with `find . -path '*/zettels/*' -name '*.md' | wc -l`, verify the tree is clean and `git rev-parse HEAD origin/master` match, run the script as a dry run and then with `--apply`, then run `zettel sync` with `ZETTEL_HOME=~/repos/zettelkasten`.
-- [ ] 4.4 Verify the migration: the same note count; `git show -M --name-status HEAD` lists only `R100` lines; `find ~/repos/zettelkasten -type d -path '*/zettels/[0-9][0-9][0-9][0-9]/[0-9][0-9]'` finds nothing; `zettel check` exits 0; the tree is clean; `git rev-parse HEAD origin/master` match.
-- [ ] 4.5 In `~/Desktop/rulesync`, change the `~/.local/bin/zettel` exception of `.rulesync/rules/agent-config-source.md` to the new commit of `agent-zettelkasten`, run `bin/rulesync-deploy`, commit on `master` and push; verify `git -C ~/Desktop/rulesync status` is clean and the generated `~/.codex/AGENTS.md` names the new commit.
+- [x] 4.1 Build `go build -o ~/.local/bin/zettel ./cmd/zettel` from the commit of group 2 and verify `zettel --version` prints `0.4.0` and `zettel check` in a scratch archive exits 0.
+- [x] 4.2 Write `~/scratch/zk-migration/relayout.py` as described in `design.md` decision 3, outside this repository, and verify a dry run on a scratch copy of three notes lists three moves and a copy with a mismatched date, a non-ID name or a taken destination stops with no change.
+- [x] 4.3 In `~/repos/zettelkasten`, count notes with `find . -path '*/zettels/*' -name '*.md' | wc -l`, verify the tree is clean and `git rev-parse HEAD origin/master` match, run the script as a dry run and then with `--apply`, then run `zettel sync` with `ZETTEL_HOME=~/repos/zettelkasten`.
+- [x] 4.4 Verify the migration: the same note count; `git show -M --name-status HEAD` lists only `R100` lines; `find ~/repos/zettelkasten -type d -path '*/zettels/[0-9][0-9][0-9][0-9]/[0-9][0-9]'` finds nothing; `zettel check` exits 0; the tree is clean; `git rev-parse HEAD origin/master` match.
+- [x] 4.5 In `~/Desktop/rulesync`, change the `~/.local/bin/zettel` exception of `.rulesync/rules/agent-config-source.md` to the new commit of `agent-zettelkasten`, run `bin/rulesync-deploy`, commit on `master` and push; verify `git -C ~/Desktop/rulesync status` is clean and the generated `~/.codex/AGENTS.md` names the new commit.
 
 ## Workflow follow-up
 
