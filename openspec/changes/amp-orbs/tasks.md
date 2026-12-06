@@ -4,10 +4,10 @@ Every test uses a temporary archive and a local bare repository, never `~/Deskto
 
 ## 1. Clone on first use
 
-- [ ] 1.1 Add a test in `cmd/zettel/archive_test.go`: an empty `ZETTEL_HOME` and `ZETTEL_REMOTE_URL` set to a bare repository holding one project make `zettel where` clone the remote, with `origin` set to it, and list that project. Verify: the test fails before 1.2
-- [ ] 1.2 Pass `ZETTEL_REMOTE_URL` to `initArchive` in `openUserArchive`, and name the remote in the creation message. Verify: the 1.1 test passes
-- [ ] 1.3 Add tests for an empty bare remote (`zettel new` commits on `master` and pushes) and an unreachable remote (nonzero exit, no archive folder, no note). Verify: `mise run check` passes
-- [ ] 1.4 Add `ZETTEL_REMOTE_URL` to the README's "Set up" section. Verify: the README names the variable and the clone
+- [x] 1.1 Add a test in `cmd/zettel/archive_test.go`: an empty `ZETTEL_HOME` and `ZETTEL_REMOTE_URL` set to a bare repository holding one project make `zettel where` clone the remote, with `origin` set to it, and list that project. Verify: the test fails before 1.2
+- [x] 1.2 Pass `ZETTEL_REMOTE_URL` to `initArchive` in `openUserArchive`, and name the remote in the creation message. Verify: the 1.1 test passes
+- [x] 1.3 Add tests for an empty bare remote (`zettel new` commits on `master` and pushes) and an unreachable remote (nonzero exit, no archive folder, no note). Verify: `mise run check` passes
+- [x] 1.4 Add `ZETTEL_REMOTE_URL` to the README's "Set up" section. Verify: the README names the variable and the clone
 
 ## 2. Strict push
 

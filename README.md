@@ -20,10 +20,11 @@ git -C ~/Documents/zettelkasten remote add origin <url>
 zettel sync
 ```
 
-On another machine, clone that remote to the same place instead:
+On another machine, set `ZETTEL_REMOTE_URL` to that remote. When the archive folder is missing or empty, the first command clones it instead of creating an empty archive, and exits with an error when the clone fails:
 
 ```sh
-git clone <url> ~/Documents/zettelkasten
+export ZETTEL_REMOTE_URL=<url>
+zettel where
 ```
 
 Install the plugin in your agent:

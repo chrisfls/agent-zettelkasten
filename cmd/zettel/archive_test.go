@@ -135,3 +135,86 @@ func write(t *testing.T, path, content string) {
 		t.Fatal(err)
 	}
 }
+
+// firstUse points ZETTEL_HOME at a folder that does not exist yet and
+// ZETTEL_REMOTE_URL at remote, and runs commands from a folder outside both.
+func firstUse(t *testing.T, remote string) archive {
+	t.Helper()
+	home := filepath.Join(t.TempDir(), "archive")
+	t.Setenv("ZETTEL_HOME", home)
+	t.Setenv("ZETTEL_REMOTE_URL", remote)
+	t.Chdir(t.TempDir())
+	return userArchive(home)
+}
+
+// bareRemote returns an empty bare repository and sets a Git identity.
+func bareRemote(t *testing.T) string {
+	t.Helper()
+	t.Setenv("GIT_CONFIG_GLOBAL", writeGitConfig(t))
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	remote := filepath.Join(t.TempDir(), "remote.git")
+	if _, err := runGit(filepath.Dir(remote), "init", "--quiet", "--bare", "-b", "master", remote); err != nil {
+		t.Fatal(err)
+	}
+	return remote
+}
+
+func TestFirstCommandClonesTheRemote(t *testing.T) {
+	remote := bareRemote(t)
+	seed := userArchive(filepath.Join(t.TempDir(), "seed"))
+	if err := initArchive(seed.dir, remote); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeEntries(filepath.Join(seed.scope("desktop").dir, sharedConfig), "repos", []string{"github.com/example/app"}); err != nil {
+		t.Fatal(err)
+	}
+	mustSync(t, seed)
+
+	a := firstUse(t, remote)
+	t.Chdir(gitRepo(t, filepath.Join(t.TempDir(), "app"), "main", "origin=https://github.com/example/app.git"))
+	out, errs := capture(t)
+	if err := run("where", nil); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "scope: desktop") {
+		t.Errorf("stdout %q", out)
+	}
+	if !strings.Contains(errs.String(), "cloned "+remote) {
+		t.Errorf("stderr %q", errs)
+	}
+	if got, _ := a.git("remote", "get-url", "origin"); strings.TrimSpace(got) != remote {
+		t.Errorf("origin %q", got)
+	}
+}
+
+func TestFirstNoteOnAnEmptyRemote(t *testing.T) {
+	remote := bareRemote(t)
+	a := firstUse(t, remote)
+	capture(t)
+	if err := run("new", newArgs(t, "First")); err != nil {
+		t.Fatal(err)
+	}
+	if branch, _ := a.git("symbolic-ref", "--short", "HEAD"); strings.TrimSpace(branch) != "master" {
+		t.Errorf("branch %q", branch)
+	}
+	local, _ := a.git("rev-parse", "HEAD")
+	pushed, err := runGit(remote, "rev-parse", "master")
+	if err != nil || pushed != local {
+		t.Errorf("remote master %q, local %q, %v", pushed, local, err)
+	}
+}
+
+func TestFirstUseWithAnUnreachableRemote(t *testing.T) {
+	bareRemote(t)
+	a := firstUse(t, filepath.Join(t.TempDir(), "missing.git"))
+	out, _ := capture(t)
+	if err := run("new", newArgs(t, "Lost")); err == nil {
+		t.Error("no error")
+	}
+	if _, err := os.Stat(a.dir); !os.IsNotExist(err) {
+		t.Errorf("archive folder left behind: %v", err)
+	}
+	if out.Len() != 0 {
+		t.Errorf("stdout %q", out)
+	}
+}

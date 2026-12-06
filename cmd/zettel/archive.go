@@ -26,17 +26,24 @@ func userArchive(dir string) archive {
 	return archive{dir: dir, gitDir: filepath.Join(dir, ".git")}
 }
 
-// openUserArchive returns the archive, creating it on first use.
+// openUserArchive returns the archive. On first use it clones
+// ZETTEL_REMOTE_URL when that is set, and creates an empty archive otherwise.
 func openUserArchive() (archive, error) {
 	dir, err := archiveDir()
 	if err != nil {
 		return archive{}, err
 	}
 	if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil {
-		if err := initArchive(dir, ""); err != nil {
+		remote := os.Getenv("ZETTEL_REMOTE_URL")
+		if err := initArchive(dir, remote); err != nil {
 			return archive{}, err
 		}
-		fmt.Fprintln(stderr, "zettel: created an archive at "+dir+"; add a remote with `git remote add origin <url>` to sync it")
+		if remote != "" {
+			shown, _ := redact(remote)
+			fmt.Fprintln(stderr, "zettel: cloned "+shown+" into "+dir)
+		} else {
+			fmt.Fprintln(stderr, "zettel: created an archive at "+dir+"; add a remote with `git remote add origin <url>` to sync it")
+		}
 	}
 	return userArchive(dir), nil
 }
