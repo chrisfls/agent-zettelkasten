@@ -102,7 +102,7 @@ func BenchmarkIndex(b *testing.B) {
 	b.Run("warm find", func(b *testing.B) {
 		for b.Loop() {
 			ix := open(b)
-			if ns, err := ix.notes(noteFilter{tags: []string{"progress"}}); err != nil || len(ns) == 0 {
+			if ns, err := ix.notes(noteFilter{tags: []string{"ongoing"}}); err != nil || len(ns) == 0 {
 				b.Fatal(err)
 			}
 			ix.Close()

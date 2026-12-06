@@ -49,7 +49,7 @@ func TestNoteQueries(t *testing.T) {
 	}
 	check("all, newest first", noteFilter{}, n2, n1, n0)
 	check("tag nested and case", noteFilter{tags: []string{"steam"}}, n1, n0)
-	check("tags all required", noteFilter{tags: []string{"steam/icons", "progress"}}, n0)
+	check("tags all required", noteFilter{tags: []string{"steam/icons", "ongoing"}}, n0)
 	check("date", noteFilter{from: day.Add(24 * time.Hour), to: day.Add(48 * time.Hour)}, n1)
 	check("meta key", noteFilter{meta: []metaRule{parseMetaRule("source.kind=chat")}}, n0)
 	check("meta number", noteFilter{meta: []metaRule{parseMetaRule("ticket=42")}}, n0)

@@ -37,7 +37,7 @@ func bodyFile(t *testing.T, body string) string {
 }
 
 func newArgs(t *testing.T, title string, extra ...string) []string {
-	return append([]string{"--title", title, "--description", title + " described", "--tag", "progress", "--file", bodyFile(t, "Body of "+title)}, extra...)
+	return append([]string{"--title", title, "--description", title + " described", "--tag", "ongoing", "--file", bodyFile(t, "Body of "+title)}, extra...)
 }
 
 func TestNewCommand(t *testing.T) {
@@ -107,7 +107,7 @@ func TestNewCommand(t *testing.T) {
 	for _, args := range [][]string{
 		{"--title", "x", "--description", "y", "--file", bodyFile(t, "b")},
 		{"--title", "x", "--description", "y", "--tag", "steam", "--file", bodyFile(t, "b")},
-		{"--title", "", "--description", "y", "--tag", "idea", "--file", bodyFile(t, "b")},
+		{"--title", "", "--description", "y", "--tag", "waiting", "--file", bodyFile(t, "b")},
 	} {
 		if err := newNote(w.a, other, args); err == nil {
 			t.Errorf("accepted %q", args)
@@ -218,7 +218,7 @@ func TestFindCommand(t *testing.T) {
 	if got := findOut(t, w, w.work, "--all"); !strings.Contains(got, "inbox only") || !strings.Contains(got, "scope: every scope\n") {
 		t.Errorf("all %q", got)
 	}
-	got = findOut(t, w, w.work, "menus", "--tag", "progress", `"class_g"`)
+	got = findOut(t, w, w.work, "menus", "--tag", "ongoing", `"class_g"`)
 	if !strings.Contains(got, `query: ranked by menus, exact "class_g"`) || !strings.Contains(got, "picom") || strings.Contains(got, "conky") || !strings.Contains(got, "class_g") {
 		t.Errorf("query %q", got)
 	}
@@ -232,6 +232,26 @@ func TestFindCommand(t *testing.T) {
 	}
 	if err := find(w.a, w.work, []string{"--date", "soon"}); err == nil {
 		t.Error("bad date accepted")
+	}
+}
+
+func TestFindByStage(t *testing.T) {
+	w := gitWorld(t)
+	w.project(t, "desktop", nil, w.work)
+	d := w.a.scope("desktop")
+	at := func(day int) time.Time { return time.Date(2026, 12, day, 12, 0, 0, 0, time.UTC) }
+	open := frontMatter{title: "Which format", description: "Which format", tags: []string{"waiting"}}
+	d.create(at(3), open, "The word done appears in this text only.")
+	finished := frontMatter{title: "Format chosen", description: "Format chosen", tags: []string{"decision", "done"}}
+	d.create(at(4), finished, "Chose one.")
+	if got := findOut(t, w, w.work, "--tag", "waiting"); !strings.Contains(got, "Which format") || strings.Contains(got, "Format chosen") {
+		t.Errorf("waiting %q", got)
+	}
+	if got := findOut(t, w, w.work, "--tag", "done"); strings.Contains(got, "Which format") || !strings.Contains(got, "Format chosen") {
+		t.Errorf("done %q", got)
+	}
+	if got := findOut(t, w, w.work, "--tag", "decision", "--tag", "done"); !strings.Contains(got, "Format chosen") {
+		t.Errorf("decision and done %q", got)
 	}
 }
 
@@ -249,7 +269,7 @@ func TestWhereCommand(t *testing.T) {
 	}
 	got := out.String()
 	for _, want := range []string{"scope: desktop (", "repos: github.com/chrisfls/steam-*", "paths on this machine: ", "latest monthly summary: desktop/summaries/monthly/2026/2026-11.md",
-		"latest notes:", "decision", "hashtags in use: #", "#steam (1)", "metadata keys in use: component (1)", "hashtags: the tag set and steam"} {
+		"latest notes:", "decision", "Stages, where the work stands (at most one):", "dropped    work cancelled or superseded", "hashtags in use: #", "#steam (1)", "metadata keys in use: component (1)", "hashtags: the tag set and steam"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in\n%s", want, got)
 		}

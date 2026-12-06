@@ -38,7 +38,7 @@ func TestVault(t *testing.T) {
 	}
 	tags, _ := ix.strings(`SELECT t.tag || ':' || t.source FROM tags t JOIN files f ON f.id = t.file
 		WHERE f.path LIKE 'desktop/zettels/%' ORDER BY t.tag, t.source`)
-	if got := strings.Join(tags, ","); got != "reference:front matter,steam/icons:hashtag,y1984:hashtag" {
+	if got := strings.Join(tags, ","); got != "fact:front matter,steam/icons:hashtag,y1984:hashtag" {
 		t.Errorf("tags: %s", got)
 	}
 	links, _ := ix.strings(`SELECT count(*) FROM links l JOIN files f ON f.id = l.file WHERE f.path LIKE 'desktop/zettels/%'`)

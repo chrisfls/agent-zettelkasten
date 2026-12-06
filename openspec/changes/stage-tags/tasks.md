@@ -2,16 +2,16 @@
 
 ## 1. Check the archive before changing code
 
-- [ ] 1.1 In `~/Desktop/repos/zettelkasten`, run `git status --porcelain`, `git rev-parse HEAD origin/master`, and count the notes and each tag of their front matter with a throwaway script. Verify the tree is clean, the two commits match, and record the note count (1253 at 2026-12-06) and the tag counts. Nothing is written.
+- [x] 1.1 In `~/Desktop/repos/zettelkasten`, run `git status --porcelain`, `git rev-parse HEAD origin/master`, and count the notes and each tag of their front matter with a throwaway script. Verify the tree is clean, the two commits match, and record the note count (1253 at 2026-12-06) and the tag counts. Nothing is written.
 
 ## 2. The new set in code and tests
 
-- [ ] 2.1 Rewrite the set in `cmd/zettel/tags.go` as `decision`, `problem`, `fact`, `procedure`, `ongoing`, `waiting`, `done`, `dropped`, with the meanings of the `archive` spec, a `stageStart` constant, two families in `tagGuide` and the closing line "A fixed bug is problem, fact and done."; make `orderTags` write kinds first; verify `go build ./cmd/zettel` succeeds.
-- [ ] 2.2 Enforce one stage: `newTags` fails on a second stage and lists the set, and `zettelTagIssues` adds one issue per extra stage; verify the messages in tests.
-- [ ] 2.3 Change `convertOld` to copy only hashtags of the new set and to stop mapping `#checkpoint`; verify the `Old header form` scenario gives `tags: [decision]`.
-- [ ] 2.4 Update every test and fixture that names an old tag (`archive_test.go`, `bench_test.go`, `commands_test.go`, `frontmatter_test.go`, `index_states_test.go`, `links_test.go`, `queries_test.go`, `summary_test.go`, `sync_test.go`, `tags_test.go`, `vault_test.go`, `testdata/vault/`); verify `go test ./cmd/zettel` passes and `grep -rnwE 'discovery|question|idea|reference|progress' cmd --include='*.go' --include='*.md'` lists only summary code that means something else and the model vocabulary.
-- [ ] 2.5 Add tests for each new scenario of the `archive` spec: a kind with a stage ordered kinds first, a stage alone, two stages rejected by `new` and reported by `sync` and `check`, each retired name rejected by `new` and reported by `sync` and `check`, `--help` and `where` listing eight tags with meanings, and `find --tag waiting` listing only notes that carry it; verify the new tests pass.
-- [ ] 2.6 Run `mise run check` and verify it exits 0.
+- [x] 2.1 Rewrite the set in `cmd/zettel/tags.go` as `decision`, `problem`, `fact`, `procedure`, `ongoing`, `waiting`, `done`, `dropped`, with the meanings of the `archive` spec, a `stageStart` constant, two families in `tagGuide` and the closing line "A fixed bug is problem, fact and done."; make `orderTags` write kinds first; verify `go build ./cmd/zettel` succeeds.
+- [x] 2.2 Enforce one stage: `newTags` fails on a second stage and lists the set, and `zettelTagIssues` adds one issue per extra stage; verify the messages in tests.
+- [x] 2.3 Change `convertOld` to copy only hashtags of the new set and to stop mapping `#checkpoint`; verify the `Old header form` scenario gives `tags: [decision]`.
+- [x] 2.4 Update every test and fixture that names an old tag (`archive_test.go`, `bench_test.go`, `commands_test.go`, `frontmatter_test.go`, `index_states_test.go`, `links_test.go`, `queries_test.go`, `summary_test.go`, `sync_test.go`, `tags_test.go`, `vault_test.go`, `testdata/vault/`); verify `go test ./cmd/zettel` passes and `grep -rnwE 'discovery|question|idea|reference|progress' cmd --include='*.go' --include='*.md'` lists only summary code that means something else and the model vocabulary.
+- [x] 2.5 Add tests for each new scenario of the `archive` spec: a kind with a stage ordered kinds first, a stage alone, two stages rejected by `new` and reported by `sync` and `check`, each retired name rejected by `new` and reported by `sync` and `check`, `--help` and `where` listing eight tags with meanings, and `find --tag waiting` listing only notes that carry it; verify the new tests pass.
+- [x] 2.6 Run `mise run check` and verify it exits 0.
 
 ## 3. Docs and skills
 

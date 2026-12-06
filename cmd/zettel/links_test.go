@@ -87,7 +87,7 @@ func TestSetLinkTitles(t *testing.T) {
 		fm := desc("x")
 		fm.title = "picom blur [hides] Steam's `menus` | popups"
 		target, _ := a.scope(inbox).create(day, fm, "# Cause\n\nText ^b1\n")
-		untitled := frontMatter{description: "u", tags: []string{"idea"}}
+		untitled := frontMatter{description: "u", tags: []string{"waiting"}}
 		writeRel(t, a, "inbox/zettels/2026/2026-12/2026-12-03/20261203T160000000Z.md", mustRender(t, untitled)+"\nBody\n")
 		writeRel(t, a, "inbox/summaries/daily/2026/2026-12/2026-12-03.md", "summary: S\n---\n\nx\n")
 		body := "See [[20261203T155100123Z]], [[20261203T155100123Z|this fix]] and [[20261203T155100123Z#Cause#Sub]].\n" +

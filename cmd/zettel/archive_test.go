@@ -28,7 +28,7 @@ func TestCreateUsesUTCAndAvoidsCollisions(t *testing.T) {
 		t.Errorf("second = %s", second)
 	}
 	data, _ := os.ReadFile(first)
-	if string(data) != "---\ntitle: First\ndescription: First\ntags: [progress]\n---\n\nBody\n" {
+	if string(data) != "---\ntitle: First\ndescription: First\ntags: [ongoing]\n---\n\nBody\n" {
 		t.Errorf("content = %q", data)
 	}
 	if problems, _, err := a.check(); err != nil || len(problems) != 0 {
@@ -58,10 +58,33 @@ func TestCreateKeepsTheUTCDayAtTheEnd(t *testing.T) {
 func TestCheckReportsTheOldDateFolders(t *testing.T) {
 	a := userArchive(t.TempDir())
 	rel := "inbox/zettels/2026/12/03/20261203T120000000Z.md"
-	write(t, filepath.Join(a.dir, rel), "---\ntitle: Old\ndescription: Old\ntags: [progress]\n---\n\nBody\n")
+	write(t, filepath.Join(a.dir, rel), "---\ntitle: Old\ndescription: Old\ntags: [ongoing]\n---\n\nBody\n")
 	problems, notes, err := a.check()
 	if err != nil || notes != 0 || len(problems) != 1 || problems[0] != rel+": name or folder does not match a UTC timestamp" {
 		t.Errorf("problems = %v, notes = %d, %v", problems, notes, err)
+	}
+}
+
+func TestCheckReportsTwoStagesAndRetiredNames(t *testing.T) {
+	a := userArchive(t.TempDir())
+	two := "inbox/zettels/2026/2026-12/2026-12-03/20261203T120000000Z.md"
+	old := "inbox/zettels/2026/2026-12/2026-12-03/20261203T130000000Z.md"
+	ok := "inbox/zettels/2026/2026-12/2026-12-03/20261203T140000000Z.md"
+	write(t, filepath.Join(a.dir, two), "---\ntitle: Two\ndescription: Two\ntags: [problem, waiting, done]\n---\n\nBody\n")
+	write(t, filepath.Join(a.dir, old), "---\ntitle: Old\ndescription: Old\ntags: [discovery]\n---\n\nBody\n")
+	write(t, filepath.Join(a.dir, ok), "---\ntitle: Ok\ndescription: Ok\ntags: [waiting]\n---\n\nBody\n")
+	problems, _, err := a.check()
+	if err != nil || len(problems) != 3 {
+		t.Fatalf("problems = %v, %v", problems, err)
+	}
+	joined := strings.Join(problems, "\n")
+	for _, want := range []string{two + ": a note holds at most one stage, not waiting, done", old + ": tag `discovery` is not in the tag set", old + ": no front matter tag from the set"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("missing %q in\n%s", want, joined)
+		}
+	}
+	if strings.Contains(joined, ok) {
+		t.Errorf("a stage alone was reported:\n%s", joined)
 	}
 }
 

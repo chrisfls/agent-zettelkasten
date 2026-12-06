@@ -78,7 +78,7 @@ func TestSummaryLevels(t *testing.T) {
 		strings.Contains(daily, "[[made]]") || strings.Count(daily, "\n- [[") != 2 {
 		t.Errorf("daily summary:\n%s", daily)
 	}
-	if !strings.Contains(f.calls[0], "=== [[20261130T110000000Z]]\ntitle: Second\ndescription: Second\n\n---\ntitle: Second\ndescription: Second\ntags: [progress]\n---") {
+	if !strings.Contains(f.calls[0], "=== [[20261130T110000000Z]]\ntitle: Second\ndescription: Second\n\n---\ntitle: Second\ndescription: Second\ntags: [ongoing]\n---") {
 		t.Errorf("prompt:\n%s", f.calls[0])
 	}
 	monthly := read(t, a, "inbox/summaries/monthly/2026/2026-11.md")
@@ -93,7 +93,7 @@ func TestSummaryLevels(t *testing.T) {
 	}
 
 	// An edited note makes the day stale; the month follows because its child changed.
-	write(t, first, "---\ntitle: First\ndescription: First, corrected\ntags: [progress]\n---\n\nBody\n")
+	write(t, first, "---\ntitle: First\ndescription: First, corrected\ntags: [ongoing]\n---\n\nBody\n")
 	f = &fakeModel{}
 	if n, err := summarizeWith(t, a, now, f); err != nil || n != 2 || len(f.calls) != 2 {
 		t.Errorf("after edit: wrote %d with %d calls, %v", n, len(f.calls), err)

@@ -83,7 +83,7 @@ func TestQueriesSurviveIndexStates(t *testing.T) {
 	// A note merged in by hand, outside the CLI, is found at once.
 	other := a.scope(inbox).notePath(day.Add(2 * time.Hour))
 	os.MkdirAll(filepath.Dir(other), 0o755)
-	write(t, other, "---\ntitle: merged\ndescription: from elsewhere\ntags: [idea]\n---\nAlso [["+id+"]] #steam\n")
+	write(t, other, "---\ntitle: merged\ndescription: from elsewhere\ntags: [waiting]\n---\nAlso [["+id+"]] #steam\n")
 	if got := snapshot(t, a); !strings.Contains(got, "backlinks 2") || !strings.Contains(got, "tag 3") {
 		t.Errorf("hand-merged note:\n%s", got)
 	}

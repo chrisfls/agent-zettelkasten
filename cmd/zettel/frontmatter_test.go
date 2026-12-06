@@ -26,7 +26,7 @@ func TestFrontMatterOrderAndKeptBlocks(t *testing.T) {
 		"  ticket: 42\r\n" +
 		"  source: {kind: interview}\r\n" +
 		"repo: github.com/chrisfls/steam-twill@steam-theme\r\n" +
-		"tags: [problem, discovery]\r\n" +
+		"tags: [fact, problem]\r\n" +
 		"publish: true\r\n" +
 		"description: Steam's menus are override-redirect windows\r\n" +
 		"title: picom blur hides Steam's popup menus\r\n" +
@@ -38,7 +38,7 @@ func TestFrontMatterOrderAndKeptBlocks(t *testing.T) {
 	want := "---\n" +
 		"title: picom blur hides Steam's popup menus\n" +
 		"description: Steam's menus are override-redirect windows\n" +
-		"tags: [discovery, problem]\n" +
+		"tags: [problem, fact]\n" +
 		"repo: github.com/chrisfls/steam-twill@steam-theme\n" +
 		"metadata:\n" +
 		"  # where it came from\n" +
@@ -105,12 +105,12 @@ func TestFrontMatterRepeatedKeys(t *testing.T) {
 
 func TestFrontMatterTagForms(t *testing.T) {
 	for in, want := range map[string]string{
-		"tags: [decision, problem]":     "decision,problem",
-		"tags: decision, problem":       "decision,problem",
-		"tags: decision":                "decision",
-		"tags:\n  - decision\n  - idea": "decision,idea",
-		"tags: '#question'":             "question",
-		"tags:":                         "",
+		"tags: [decision, problem]":        "decision,problem",
+		"tags: decision, problem":          "decision,problem",
+		"tags: decision":                   "decision",
+		"tags:\n  - decision\n  - waiting": "decision,waiting",
+		"tags: '#waiting'":                 "waiting",
+		"tags:":                            "",
 	} {
 		fm, _, issues, _ := splitNote("---\n" + in + "\n---\n")
 		if got := strings.Join(fm.tags, ","); got != want || len(issues) > 0 {
@@ -145,11 +145,11 @@ func TestEmptyFrontMatter(t *testing.T) {
 }
 
 func desc(s string) frontMatter {
-	return frontMatter{title: s, description: s, tags: []string{"progress"}}
+	return frontMatter{title: s, description: s, tags: []string{"ongoing"}}
 }
 
 func descOnly(s string) frontMatter {
-	return frontMatter{description: s, tags: []string{"progress"}}
+	return frontMatter{description: s, tags: []string{"ongoing"}}
 }
 
 func TestMetadataFlags(t *testing.T) {
