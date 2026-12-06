@@ -11,9 +11,9 @@ Every test uses a temporary archive and a local bare repository, never `~/Deskto
 
 ## 2. Strict push
 
-- [ ] 2.1 Add tests: with `ZETTEL_REQUIRE_PUSH=1` and the bare repository made unwritable, `zettel new` prints the note's path, exits nonzero and keeps the note committed locally. `zettel sync` with no `origin` exits nonzero. `zettel find` with an unreachable remote exits zero. Without the variable, each case exits zero as before. Verify: the strict cases fail before 2.2
-- [ ] 2.2 Return the sync error from every write command when `ZETTEL_REQUIRE_PUSH` is `1`, after its output, and make a missing `origin` an error in that mode only. Verify: the 2.1 tests and `mise run check` pass
-- [ ] 2.3 Add strict push to the README's "Sync" section. Verify: the README names `ZETTEL_REQUIRE_PUSH` and says the default is unchanged
+- [x] 2.1 Add tests: with `ZETTEL_REQUIRE_PUSH=1` and the bare repository made unwritable, `zettel new` prints the note's path, exits nonzero and keeps the note committed locally. `zettel sync` with no `origin` exits nonzero. `zettel find` with an unreachable remote exits zero. Without the variable, each case exits zero as before. Verify: the strict cases fail before 2.2
+- [x] 2.2 Return the sync error from every write command when `ZETTEL_REQUIRE_PUSH` is `1`, after its output, and make a missing `origin` an error in that mode only. Verify: the 2.1 tests and `mise run check` pass
+- [x] 2.3 Add strict push to the README's "Sync" section. Verify: the README names `ZETTEL_REQUIRE_PUSH` and says the default is unchanged
 
 ## 3. Orb facts
 

@@ -239,3 +239,79 @@ func TestReadsFetchOncePerMinute(t *testing.T) {
 		t.Errorf("a write did not fetch: %d", n)
 	}
 }
+
+// refusePushes makes the bare remote reject every push.
+func refusePushes(t *testing.T, remote string) {
+	t.Helper()
+	hook := filepath.Join(remote, "hooks", "pre-receive")
+	write(t, hook, "#!/bin/sh\necho refused >&2\nexit 1\n")
+	if err := os.Chmod(hook, 0o755); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestRequirePushWhenTheRemoteRefuses(t *testing.T) {
+	remote := bareRemote(t)
+	a := firstUse(t, remote)
+	out, _ := capture(t)
+	if err := run("new", newArgs(t, "Pushed")); err != nil {
+		t.Fatal(err)
+	}
+	refusePushes(t, remote)
+
+	// Default: a warning, and exit zero.
+	if err := run("new", newArgs(t, "Warned")); err != nil {
+		t.Errorf("default mode: %v", err)
+	}
+
+	t.Setenv("ZETTEL_REQUIRE_PUSH", "1")
+	out.Reset()
+	err := run("new", newArgs(t, "Refused"))
+	if err == nil || !strings.Contains(err.Error(), "not synced") {
+		t.Errorf("strict mode: %v", err)
+	}
+	path := strings.TrimSpace(out.String())
+	if _, statErr := os.Stat(path); statErr != nil {
+		t.Errorf("path %q: %v", path, statErr)
+	}
+	if status, _ := a.git("status", "--porcelain"); status != "" {
+		t.Errorf("not committed: %s", status)
+	}
+	if err := run("sync", nil); err == nil {
+		t.Error("strict sync exited zero")
+	}
+	local, _ := a.git("rev-parse", "HEAD")
+	if pushed, _ := runGit(remote, "rev-parse", "master"); pushed == local {
+		t.Error("the refused commit reached the remote")
+	}
+}
+
+func TestRequirePushWithoutOrigin(t *testing.T) {
+	t.Setenv("GIT_CONFIG_GLOBAL", writeGitConfig(t))
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	firstUse(t, "")
+	capture(t)
+	if err := run("sync", nil); err != nil {
+		t.Errorf("default mode: %v", err)
+	}
+	t.Setenv("ZETTEL_REQUIRE_PUSH", "1")
+	if err := run("sync", nil); err == nil || !strings.Contains(err.Error(), "origin") {
+		t.Errorf("strict mode: %v", err)
+	}
+}
+
+func TestRequirePushStillReads(t *testing.T) {
+	remote := bareRemote(t)
+	a := firstUse(t, remote)
+	capture(t)
+	if err := run("new", newArgs(t, "Kept")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.git("remote", "set-url", "origin", filepath.Join(t.TempDir(), "gone.git")); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("ZETTEL_REQUIRE_PUSH", "1")
+	if err := run("find", []string{"Kept"}); err != nil {
+		t.Errorf("find: %v", err)
+	}
+}

@@ -127,7 +127,13 @@ func (a archive) syncLocked(read bool) error {
 		if err := a.commit(); err != nil {
 			return err
 		}
-		if !hasOrigin || (read && attempt == 0 && a.fetchIsFresh(time.Now())) {
+		if !hasOrigin {
+			if requirePush() {
+				return errors.New("the archive has no origin remote")
+			}
+			return nil
+		}
+		if read && attempt == 0 && a.fetchIsFresh(time.Now()) {
 			return nil
 		}
 		fetches.Add(1)

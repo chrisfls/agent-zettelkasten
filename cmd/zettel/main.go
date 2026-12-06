@@ -101,11 +101,10 @@ func run(command string, args []string) error {
 	case "summarize":
 		return summarize(a)
 	case "sync":
-		// Never blocks: local work is committed, and the reason is a warning.
-		if err := a.sync(); err != nil {
-			warnf("not synced: %v", err)
-		}
+		// Local work is committed; the reason is a warning unless push is required.
+		err := syncWrite(a, "not synced")
 		notice(a)
+		return err
 	case "check":
 		problems, notes, err := a.check()
 		if err != nil {
@@ -140,9 +139,7 @@ func summarize(u archive) error {
 		}
 	}
 	if n > 0 {
-		if err := u.sync(); err != nil {
-			warnf("not synced: %v", err)
-		}
+		return syncWrite(u, "not synced")
 	}
 	return nil
 }

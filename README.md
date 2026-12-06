@@ -201,6 +201,8 @@ Every write commits, fetches, merges and pushes; reads fetch at most once a minu
 
 Merges never stop for notes: zettels, topics and `project.toml` merge by union, and a summary conflict takes the other machine's side, since it is rewritten anyway. Without a remote, sync only commits. A sync that fails is a warning; local work stays committed.
 
+On a machine whose disk can disappear, set `ZETTEL_REQUIRE_PUSH=1`. Then `new`, `file`, `sync` and `summarize` exit with an error when their changes did not reach `origin`, or when the archive has no `origin`. They still commit locally and print their normal output first, and reads still only warn. Without the variable, nothing changes.
+
 ## Develop
 
 Changes start as [OpenSpec](https://github.com/Fission-AI/OpenSpec) changes in `openspec/changes/`. The rules and skills for agents working on this repository are in `.rulesync/` and `rulesync.jsonc`; deploy them to the agents on your machine with [rulesync-deploy](https://github.com/chrisfls/rulesync-deploy), which keeps the generated files out of Git:

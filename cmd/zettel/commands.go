@@ -23,6 +23,25 @@ func warnf(format string, args ...any) {
 	fmt.Fprintf(stderr, "zettel: warning: "+format+"\n", args...)
 }
 
+// requirePush reports whether ZETTEL_REQUIRE_PUSH makes a write fail when
+// its changes do not reach origin.
+func requirePush() bool { return os.Getenv("ZETTEL_REQUIRE_PUSH") == "1" }
+
+// syncWrite syncs after a write. A failed sync is a warning, or the
+// command's error when push is required; local work stays committed.
+func syncWrite(a archive, what string) error {
+	err := a.sync()
+	if err == nil {
+		return nil
+	}
+	err = fmt.Errorf("%s: %w", what, err)
+	if requirePush() {
+		return err
+	}
+	warnf("%v", err)
+	return nil
+}
+
 // parseInterleaved parses flags anywhere among the arguments and returns
 // the others in order.
 func parseInterleaved(flags *flag.FlagSet, args []string) ([]string, error) {
@@ -108,11 +127,9 @@ func newNote(a archive, dir string, args []string) error {
 		}
 		warnf("%s", suggestionText(r, suggestions, name))
 	}
-	if err := a.sync(); err != nil {
-		warnf("the note is saved but not synced: %v", err)
-	}
+	err = syncWrite(a, "the note is saved but not synced")
 	notice(a)
-	return nil
+	return err
 }
 
 // noteRepoFor is the `repo` key for a note written to r's scope from dir:
@@ -524,10 +541,7 @@ func fileCmd(a archive, dir string, args []string) error {
 			fmt.Fprintf(stdout, "moved %s to %s\n", inboxNotes[i], p)
 		}
 	}
-	if err := a.sync(); err != nil {
-		warnf("filed but not synced: %v", err)
-	}
-	return nil
+	return syncWrite(a, "filed but not synced")
 }
 
 func sameEntry(key, a, b string) bool {
