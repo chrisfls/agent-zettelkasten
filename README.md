@@ -61,8 +61,8 @@ Topics are yours alone: agents link to them but never write them.
   <project>/
     project.toml              repos = [...], synced
     project.local.toml        paths = [...], this machine only
-    zettels/yyyy/mm/dd/<id>.md
-    summaries/daily/yyyy/mm/yyyy-mm-dd.md
+    zettels/yyyy/yyyy-mm/yyyy-mm-dd/<id>.md
+    summaries/daily/yyyy/yyyy-mm/yyyy-mm-dd.md
     summaries/monthly/yyyy/yyyy-mm.md
     summaries/yearly/yyyy.md
     topics/<name>.md          written only by you

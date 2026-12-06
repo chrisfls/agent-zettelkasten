@@ -25,13 +25,13 @@ zettel file <project>
 
 A vault about several subjects can be split by folder or tag. When in doubt, use the inbox; notes with a `repo` key are filed later, and the rest can be moved by hand.
 
-- **v0.3 archive:** move its root `zettels/` and `summaries/` into `inbox/`, run `zettel sync`, and skip to step 4. Sync converts the `summary:` header into front matter.
-- **Project archive (`<repository>/zettelkasten/`):** these are v0.3 notes too. Move `zettels/` into `<project>/zettels/` at the same relative paths, and `topics/` into `<project>/topics/`. Drop `summaries/`; `zettel summarize` rewrites them.
+- **v0.3 archive:** move its root `zettels/` and `summaries/` into `inbox/`, rename each `zettels/yyyy/mm/dd/` folder to `zettels/yyyy/yyyy-mm/yyyy-mm-dd/` and each `summaries/daily/yyyy/mm/` folder to `summaries/daily/yyyy/yyyy-mm/`, run `zettel sync`, and skip to step 4. Sync converts the `summary:` header into front matter.
+- **Project archive (`<repository>/zettelkasten/`):** these are v0.3 notes too. Move `zettels/` into `<project>/zettels/`, renaming each `yyyy/mm/dd/` folder to `yyyy/yyyy-mm/yyyy-mm-dd/`, and `topics/` into `<project>/topics/`. Drop `summaries/`; `zettel summarize` rewrites them.
 - **v1 request journals and other vaults:** convert them with a script, step 3.
 
 ## 3. Convert
 
-A conversion script writes one file per note at `<scope>/zettels/yyyy/mm/dd/<id>.md`, where the ID is the note's original time in UTC, `yyyymmddThhmmssSSSZ`. Two notes with the same time need different milliseconds. The file starts with front matter:
+A conversion script writes one file per note at `<scope>/zettels/yyyy/yyyy-mm/yyyy-mm-dd/<id>.md`, where the ID is the note's original time in UTC, `yyyymmddThhmmssSSSZ`. Two notes with the same time need different milliseconds. The file starts with front matter:
 
 ```markdown
 ---

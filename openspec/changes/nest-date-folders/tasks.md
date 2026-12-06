@@ -12,7 +12,7 @@
 
 ## 3. Docs
 
-- [ ] 3.1 Change the layout block of `README.md` and step 3 of `docs/migrating-vaults.md` to the new paths; verify `grep -rnE 'yyyy/mm' README.md docs` prints nothing and the `README.md` block matches the paths `zettel new` writes in a scratch archive.
+- [x] 3.1 Change the layout block of `README.md` and step 3 of `docs/migrating-vaults.md` to the new paths; verify `grep -rnE 'yyyy/mm' README.md docs` prints nothing and the `README.md` block matches the paths `zettel new` writes in a scratch archive.
 
 ## 4. Migrate `~/repos/zettelkasten` and the installed binary
 
