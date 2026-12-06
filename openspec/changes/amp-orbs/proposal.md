@@ -21,7 +21,7 @@ Amp can run agents in three places: the Amp CLI on the Mac, Amp orbs and Amp run
 
 ### Modified Capabilities
 
-- `sync`: "Implicit Git setup" clones `ZETTEL_REMOTE_URL` when the archive is missing. "Never block" gains the strict push exception.
+- `sync`: the new "Clone on first use" clones `ZETTEL_REMOTE_URL` when the archive is missing, and "Implicit Git setup" defers to it. "Never block" gains the strict push exception.
 - `agent-plugin`: "No hooks" allows the Amp `session.start` bootstrap. "Harness installs" replaces `amp skill add` with the User Skills and User Plugins repositories. "One version" covers the Amp plugin.
 
 ## Impact
