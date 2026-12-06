@@ -25,7 +25,7 @@ func TestFrontMatterOrderAndKeptBlocks(t *testing.T) {
 		"  # where it came from\r\n" +
 		"  ticket: 42\r\n" +
 		"  source: {kind: interview}\r\n" +
-		"repo: github.com/kxress/steam-twill@steam-theme\r\n" +
+		"repo: github.com/chrisfls/steam-twill@steam-theme\r\n" +
 		"tags: [problem, discovery]\r\n" +
 		"publish: true\r\n" +
 		"description: Steam's menus are override-redirect windows\r\n" +
@@ -39,7 +39,7 @@ func TestFrontMatterOrderAndKeptBlocks(t *testing.T) {
 		"title: picom blur hides Steam's popup menus\n" +
 		"description: Steam's menus are override-redirect windows\n" +
 		"tags: [discovery, problem]\n" +
-		"repo: github.com/kxress/steam-twill@steam-theme\n" +
+		"repo: github.com/chrisfls/steam-twill@steam-theme\n" +
 		"metadata:\n" +
 		"  # where it came from\n" +
 		"  ticket: 42\n" +

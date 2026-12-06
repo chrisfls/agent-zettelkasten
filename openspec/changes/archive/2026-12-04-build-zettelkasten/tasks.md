@@ -27,7 +27,7 @@
 
 ## 5. Rollout
 
-- [x] 5.1 Create the kxress remotes: public `agent-zettelkasten`, private `zettelkasten` for the notes
+- [x] 5.1 Create the chrisfls remotes: public `agent-zettelkasten`, private `zettelkasten` for the notes
 - [x] 5.2 Release workflow for Windows, Linux and macOS binaries
 - [x] 5.3 Generate the skills for Codex
 - [x] 5.5 Test the Codex skills in Codex

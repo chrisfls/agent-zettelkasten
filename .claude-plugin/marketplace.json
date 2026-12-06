@@ -1,6 +1,6 @@
 {
   "name": "agent-zettelkasten",
-  "owner": { "name": "kxress" },
+  "owner": { "name": "chrisfls" },
   "plugins": [
     {
       "name": "zettelkasten",

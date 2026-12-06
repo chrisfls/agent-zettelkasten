@@ -14,16 +14,16 @@ func TestMatchEntry(t *testing.T) {
 		entry, remote, branch string
 		want                  entryKind
 	}{
-		{"github.com/kxress/x", "github.com/kxress/x", "main", exactEntry},
-		{"GitHub.com/kxress/x", "github.com/kxress/x", "", exactEntry},
-		{"github.com/kxress/X", "github.com/kxress/x", "", noMatch},
-		{"github.com/kxress/steam-*", "github.com/kxress/steam-icons", "", patternEntry},
-		{"github.com/kxress/*", "github.com/kxress/a/b", "", noMatch},
-		{"github.com/kxress/dotfiles@steam-*", "github.com/kxress/dotfiles", "steam-theme", branchEntry},
-		{"github.com/kxress/dotfiles@steam-*", "github.com/kxress/dotfiles", "main", noMatch},
-		{"github.com/kxress/dotfiles@steam-*", "github.com/kxress/dotfiles", "", noMatch},
-		{"github.com/kxress/dotfiles@feat/*", "github.com/kxress/dotfiles", "feat/a/b", noMatch},
-		{"github.com/kxress/a.b", "github.com/kxress/axb", "", noMatch},
+		{"github.com/chrisfls/x", "github.com/chrisfls/x", "main", exactEntry},
+		{"GitHub.com/chrisfls/x", "github.com/chrisfls/x", "", exactEntry},
+		{"github.com/chrisfls/X", "github.com/chrisfls/x", "", noMatch},
+		{"github.com/chrisfls/steam-*", "github.com/chrisfls/steam-icons", "", patternEntry},
+		{"github.com/chrisfls/*", "github.com/chrisfls/a/b", "", noMatch},
+		{"github.com/chrisfls/dotfiles@steam-*", "github.com/chrisfls/dotfiles", "steam-theme", branchEntry},
+		{"github.com/chrisfls/dotfiles@steam-*", "github.com/chrisfls/dotfiles", "main", noMatch},
+		{"github.com/chrisfls/dotfiles@steam-*", "github.com/chrisfls/dotfiles", "", noMatch},
+		{"github.com/chrisfls/dotfiles@feat/*", "github.com/chrisfls/dotfiles", "feat/a/b", noMatch},
+		{"github.com/chrisfls/a.b", "github.com/chrisfls/axb", "", noMatch},
 	} {
 		if got := matchEntry(c.entry, c.remote, c.branch); got != c.want {
 			t.Errorf("%s vs %s@%s: %d, want %d", c.entry, c.remote, c.branch, got, c.want)
@@ -114,12 +114,12 @@ func (w projectWorld) resolve(t *testing.T, dir string) resolution {
 
 func TestResolveRepositories(t *testing.T) {
 	w := newWorld(t)
-	w.project(t, "desktop", []string{"github.com/kxress/dotfiles@steam-*", "github.com/kxress/steam-*"})
-	w.project(t, "dotfiles", []string{"github.com/kxress/dotfiles"})
+	w.project(t, "desktop", []string{"github.com/chrisfls/dotfiles@steam-*", "github.com/chrisfls/steam-*"})
+	w.project(t, "dotfiles", []string{"github.com/chrisfls/dotfiles"})
 
-	dot := gitRepo(t, filepath.Join(w.work, "dotfiles"), "steam-theme", "origin=git@github.com:kxress/dotfiles.git")
+	dot := gitRepo(t, filepath.Join(w.work, "dotfiles"), "steam-theme", "origin=git@github.com:chrisfls/dotfiles.git")
 	r := w.resolve(t, dot)
-	if r.scope.name != "desktop" || r.step != stepRepo || r.repoValue() != "github.com/kxress/dotfiles@steam-theme" {
+	if r.scope.name != "desktop" || r.step != stepRepo || r.repoValue() != "github.com/chrisfls/dotfiles@steam-theme" {
 		t.Errorf("branch entry: %s %d %q %s", r.scope.name, r.step, r.reason, r.repoValue())
 	}
 	commitEmpty(t, dot)
@@ -131,7 +131,7 @@ func TestResolveRepositories(t *testing.T) {
 		t.Errorf("other branch: %s", r.scope.name)
 	}
 
-	icons := gitRepo(t, filepath.Join(w.work, "steam-icons"), "main", "origin=https://github.com/kxress/steam-icons")
+	icons := gitRepo(t, filepath.Join(w.work, "steam-icons"), "main", "origin=https://github.com/chrisfls/steam-icons")
 	if r := w.resolve(t, filepath.Join(icons)); r.scope.name != "desktop" || !strings.Contains(r.reason, "steam-*") {
 		t.Errorf("pattern: %s %q", r.scope.name, r.reason)
 	}
@@ -141,7 +141,7 @@ func TestResolveRepositories(t *testing.T) {
 	if _, err := runGit(w.work, "init", "--quiet", "--bare", "-b", "main", bare); err != nil {
 		t.Fatal(err)
 	}
-	runGit(bare, "remote", "add", "origin", "ssh://git@github.com:22/kxress/dotfiles.git")
+	runGit(bare, "remote", "add", "origin", "ssh://git@github.com:22/chrisfls/dotfiles.git")
 	tmp := gitRepo(t, filepath.Join(w.work, "seed"), "main")
 	commitEmpty(t, tmp)
 	runGit(tmp, "push", "--quiet", bare, "main")
@@ -154,7 +154,7 @@ func TestResolveRepositories(t *testing.T) {
 	}
 
 	// Two projects claim one remote.
-	w.project(t, "steam", []string{"github.com/kxress/dotfiles"})
+	w.project(t, "steam", []string{"github.com/chrisfls/dotfiles"})
 	r = w.resolve(t, other)
 	if r.scope.name != inbox || !strings.Contains(r.warning, "dotfiles and steam") {
 		t.Errorf("claimed twice: %s %q", r.scope.name, r.warning)
@@ -220,10 +220,10 @@ func TestProjectFlag(t *testing.T) {
 func TestSuggestions(t *testing.T) {
 	w := newWorld(t)
 	w.project(t, "desktop", nil)
-	w.project(t, "steam", []string{"github.com/kxress/steam-cli"})
-	gitRepo(t, filepath.Join(w.work, "steam-twill"), "main", "origin=https://github.com/kxress/steam-twill")
-	w.project(t, "desktop", []string{"github.com/kxress/steam-twill"})
-	icons := gitRepo(t, filepath.Join(w.work, "steam-twill-icons"), "main", "origin=https://github.com/kxress/steam-twill-icons")
+	w.project(t, "steam", []string{"github.com/chrisfls/steam-cli"})
+	gitRepo(t, filepath.Join(w.work, "steam-twill"), "main", "origin=https://github.com/chrisfls/steam-twill")
+	w.project(t, "desktop", []string{"github.com/chrisfls/steam-twill"})
+	icons := gitRepo(t, filepath.Join(w.work, "steam-twill-icons"), "main", "origin=https://github.com/chrisfls/steam-twill-icons")
 
 	r := w.resolve(t, icons)
 	got, name := w.a.suggest(r, icons, nil)

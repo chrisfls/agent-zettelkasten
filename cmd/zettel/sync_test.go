@@ -169,7 +169,7 @@ func TestEntriesFromTwoMachines(t *testing.T) {
 	write(t, filepath.Join(one.dir, "desktop", sharedConfig), "repos = []\n")
 	mustSync(t, one)
 	mustSync(t, two)
-	for a, r := range map[archive]string{one: "github.com/kxress/a", two: "github.com/kxress/b"} {
+	for a, r := range map[archive]string{one: "github.com/chrisfls/a", two: "github.com/chrisfls/b"} {
 		if err := writeEntries(filepath.Join(a.dir, "desktop", sharedConfig), "repos", []string{r}); err != nil {
 			t.Fatal(err)
 		}
@@ -179,7 +179,7 @@ func TestEntriesFromTwoMachines(t *testing.T) {
 	mustSync(t, one)
 	for _, a := range []archive{one, two} {
 		cfg, _ := a.scope("desktop").loadProject()
-		if !slices.Equal(cfg.repos, []string{"github.com/kxress/a", "github.com/kxress/b"}) {
+		if !slices.Equal(cfg.repos, []string{"github.com/chrisfls/a", "github.com/chrisfls/b"}) {
 			t.Errorf("%s: %v", a.dir, cfg.repos)
 		}
 	}
@@ -188,20 +188,20 @@ func TestEntriesFromTwoMachines(t *testing.T) {
 func TestMappingFilesInboxNotes(t *testing.T) {
 	one, two := clones(t)
 	fm := desc("Mapped")
-	fm.repo = "github.com/kxress/steam-twill@main"
+	fm.repo = "github.com/chrisfls/steam-twill@main"
 	path, err := two.scope(inbox).create(time.Now(), fm, "Body")
 	if err != nil {
 		t.Fatal(err)
 	}
 	stays := desc("Unmapped")
-	stays.repo = "github.com/kxress/other"
+	stays.repo = "github.com/chrisfls/other"
 	other, err := two.scope(inbox).create(time.Now().Add(time.Second), stays, "Body")
 	if err != nil {
 		t.Fatal(err)
 	}
 	mustSync(t, two)
 	mustSync(t, one)
-	if err := writeEntries(filepath.Join(one.dir, "desktop", sharedConfig), "repos", []string{"github.com/kxress/steam-*"}); err != nil {
+	if err := writeEntries(filepath.Join(one.dir, "desktop", sharedConfig), "repos", []string{"github.com/chrisfls/steam-*"}); err != nil {
 		t.Fatal(err)
 	}
 	mustSync(t, one) // files its own copy

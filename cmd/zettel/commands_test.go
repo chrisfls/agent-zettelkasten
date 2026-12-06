@@ -42,8 +42,8 @@ func newArgs(t *testing.T, title string, extra ...string) []string {
 
 func TestNewCommand(t *testing.T) {
 	w := gitWorld(t)
-	w.project(t, "desktop", []string{"github.com/kxress/steam-*"})
-	repo := gitRepo(t, filepath.Join(w.work, "steam-twill"), "main", "origin=https://github.com/kxress/steam-twill.git")
+	w.project(t, "desktop", []string{"github.com/chrisfls/steam-*"})
+	repo := gitRepo(t, filepath.Join(w.work, "steam-twill"), "main", "origin=https://github.com/chrisfls/steam-twill.git")
 
 	out, errs := capture(t)
 	if err := newNote(w.a, repo, newArgs(t, "Mapped")); err != nil {
@@ -53,10 +53,10 @@ func TestNewCommand(t *testing.T) {
 	if !filepath.IsAbs(path) || !strings.HasPrefix(w.a.rel(path), "desktop/zettels/") {
 		t.Errorf("path %q", path)
 	}
-	if !strings.Contains(errs.String(), "→ desktop (github.com/kxress/steam-twill@main matches github.com/kxress/steam-*)") {
+	if !strings.Contains(errs.String(), "→ desktop (github.com/chrisfls/steam-twill@main matches github.com/chrisfls/steam-*)") {
 		t.Errorf("stderr %q", errs)
 	}
-	if got := read(t, w.a, w.a.rel(path)); !strings.Contains(got, "repo: github.com/kxress/steam-twill@main\n") {
+	if got := read(t, w.a, w.a.rel(path)); !strings.Contains(got, "repo: github.com/chrisfls/steam-twill@main\n") {
 		t.Errorf("note %q", got)
 	}
 	if status, _ := w.a.git("status", "--porcelain"); status != "" {
@@ -161,10 +161,10 @@ func TestParseDates(t *testing.T) {
 
 func TestSplitRepoArg(t *testing.T) {
 	for in, want := range map[string][2]string{
-		"github.com/kxress/dotfiles@steam-*":    {"github.com/kxress/dotfiles", "steam-*"},
-		"git@github.com:kxress/x.git@feat/a":    {"git@github.com:kxress/x.git", "feat/a"},
-		"https://u@github.com/kxress/x":         {"https://u@github.com/kxress/x", ""},
-		"ssh://git@github.com:22/kxress/x@main": {"ssh://git@github.com:22/kxress/x", "main"},
+		"github.com/chrisfls/dotfiles@steam-*":    {"github.com/chrisfls/dotfiles", "steam-*"},
+		"git@github.com:chrisfls/x.git@feat/a":    {"git@github.com:chrisfls/x.git", "feat/a"},
+		"https://u@github.com/chrisfls/x":         {"https://u@github.com/chrisfls/x", ""},
+		"ssh://git@github.com:22/chrisfls/x@main": {"ssh://git@github.com:22/chrisfls/x", "main"},
 	} {
 		if r, b := splitRepoArg(in); r != want[0] || b != want[1] {
 			t.Errorf("%s: %s %s", in, r, b)
@@ -188,7 +188,7 @@ func TestFindCommand(t *testing.T) {
 	at := func(day int) time.Time { return time.Date(2026, 12, day, 12, 0, 0, 0, time.UTC) }
 	picom := desc("picom blur hides menus")
 	picom.blocks = []block{{key: "metadata", text: "metadata:\n  component: [picom, steam]\n"}}
-	picom.repo = "github.com/kxress/steam-twill@main"
+	picom.repo = "github.com/chrisfls/steam-twill@main"
 	pp, _ := d.create(at(3), picom, "Excluding by class_g fixed it. #steam/menus")
 	d.create(at(5), desc("conky sidebar font"), "See [["+strings.TrimSuffix(filepath.Base(pp), ".md")+"]].")
 	w.a.scope(inbox).create(at(4), desc("inbox only"), "elsewhere")
@@ -212,7 +212,7 @@ func TestFindCommand(t *testing.T) {
 	if got := findOut(t, w, w.work, "--links-to", w.a.rel(pp)); strings.Contains(got, "picom blur") || !strings.Contains(got, "conky") {
 		t.Errorf("links-to %q", got)
 	}
-	if got := findOut(t, w, w.work, "--repo", "github.com/kxress/steam-*"); !strings.Contains(got, "picom") || strings.Contains(got, "conky") {
+	if got := findOut(t, w, w.work, "--repo", "github.com/chrisfls/steam-*"); !strings.Contains(got, "picom") || strings.Contains(got, "conky") {
 		t.Errorf("repo %q", got)
 	}
 	if got := findOut(t, w, w.work, "--all"); !strings.Contains(got, "inbox only") || !strings.Contains(got, "scope: every scope\n") {
@@ -237,7 +237,7 @@ func TestFindCommand(t *testing.T) {
 
 func TestWhereCommand(t *testing.T) {
 	w := gitWorld(t)
-	w.project(t, "desktop", []string{"github.com/kxress/steam-*"}, w.work)
+	w.project(t, "desktop", []string{"github.com/chrisfls/steam-*"}, w.work)
 	fm := desc("picom")
 	fm.blocks = []block{{key: "metadata", text: "metadata:\n  component: picom\n"}}
 	w.a.scope("desktop").create(time.Now(), fm, "#steam #steam #picom")
@@ -248,7 +248,7 @@ func TestWhereCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := out.String()
-	for _, want := range []string{"scope: desktop (", "repos: github.com/kxress/steam-*", "paths on this machine: ", "latest monthly summary: desktop/summaries/monthly/2026/2026-11.md",
+	for _, want := range []string{"scope: desktop (", "repos: github.com/chrisfls/steam-*", "paths on this machine: ", "latest monthly summary: desktop/summaries/monthly/2026/2026-11.md",
 		"latest notes:", "decision", "hashtags in use: #", "#steam (1)", "metadata keys in use: component (1)", "hashtags: the tag set and steam"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in\n%s", want, got)
@@ -265,7 +265,7 @@ func TestWhereCommand(t *testing.T) {
 
 func TestFileCommand(t *testing.T) {
 	w := gitWorld(t)
-	icons := gitRepo(t, filepath.Join(w.work, "steam-icons"), "main", "origin=https://github.com/kxress/steam-icons")
+	icons := gitRepo(t, filepath.Join(w.work, "steam-icons"), "main", "origin=https://github.com/chrisfls/steam-icons")
 	capture(t)
 	for i := range 3 {
 		if err := newNote(w.a, icons, newArgs(t, "Icon note "+string(rune('a'+i)))); err != nil {
@@ -277,7 +277,7 @@ func TestFileCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg, _ := w.a.scope("desktop").loadProject()
-	if len(cfg.repos) != 1 || cfg.repos[0] != "github.com/kxress/steam-icons" {
+	if len(cfg.repos) != 1 || cfg.repos[0] != "github.com/chrisfls/steam-icons" {
 		t.Errorf("repos %v", cfg.repos)
 	}
 	if n := w.a.scope("desktop").count(); n != 3 || w.a.scope(inbox).count() != 0 || strings.Count(out.String(), "moved ") != 3 {
@@ -288,7 +288,7 @@ func TestFileCommand(t *testing.T) {
 	}
 
 	// Moved between projects; notes stay.
-	if err := fileCmd(w.a, w.work, []string{"steam", "https://github.com/kxress/steam-icons.git"}); err != nil {
+	if err := fileCmd(w.a, w.work, []string{"steam", "https://github.com/chrisfls/steam-icons.git"}); err != nil {
 		t.Fatal(err)
 	}
 	cfg, _ = w.a.scope("desktop").loadProject()
@@ -298,14 +298,14 @@ func TestFileCommand(t *testing.T) {
 	}
 
 	// Some branches only, and kept in the inbox.
-	dot := gitRepo(t, filepath.Join(w.work, "dotfiles"), "steam-theme", "origin=git@github.com:kxress/dotfiles.git")
+	dot := gitRepo(t, filepath.Join(w.work, "dotfiles"), "steam-theme", "origin=git@github.com:chrisfls/dotfiles.git")
 	if err := fileCmd(w.a, dot, []string{"desktop", "@steam-*"}); err != nil {
 		t.Fatal(err)
 	}
-	if cfg, _ = w.a.scope("desktop").loadProject(); len(cfg.repos) != 1 || cfg.repos[0] != "github.com/kxress/dotfiles@steam-*" {
+	if cfg, _ = w.a.scope("desktop").loadProject(); len(cfg.repos) != 1 || cfg.repos[0] != "github.com/chrisfls/dotfiles@steam-*" {
 		t.Errorf("branch: %v", cfg.repos)
 	}
-	scratch := gitRepo(t, filepath.Join(w.work, "scratch"), "main", "origin=https://github.com/kxress/scratch")
+	scratch := gitRepo(t, filepath.Join(w.work, "scratch"), "main", "origin=https://github.com/chrisfls/scratch")
 	if err := fileCmd(w.a, scratch, []string{"inbox"}); err != nil {
 		t.Fatal(err)
 	}

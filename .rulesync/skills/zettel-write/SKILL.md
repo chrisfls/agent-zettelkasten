@@ -43,7 +43,7 @@ The command prints the note's path, then the project it went to and why, then an
 
 | Tag | Weak title | Good title |
 |---|---|---|
-| decision | Branch naming | Keep `master` as the default branch in kxress repos |
+| decision | Branch naming | Keep `master` as the default branch in chrisfls repos |
 | discovery | picom notes | picom blur hides Steam's popup menus |
 | problem | Steam icons | Steam Twill icons vanish after a Steam client update |
 | question | Worktrees | Should a note record which worktree it came from? |

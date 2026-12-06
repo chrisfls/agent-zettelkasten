@@ -78,7 +78,7 @@ A scope is the inbox or a project, and has a folder; note, summary, link and che
 title: picom blur hides Steam's popup menus
 description: Steam's menus are override-redirect windows that picom blurred away; excluding them by class_g fixed it
 tags: [discovery, problem]
-repo: github.com/kxress/steam-twill@steam-theme
+repo: github.com/chrisfls/steam-twill@steam-theme
 metadata:
   priority: high
   ticket: 42
@@ -114,7 +114,7 @@ The front matter keys are a closed set, in this order:
 
 | Tag | Weak title | Good title |
 |---|---|---|
-| decision | Branch naming | Keep `master` as the default branch in kxress repos |
+| decision | Branch naming | Keep `master` as the default branch in chrisfls repos |
 | discovery | picom notes | picom blur hides Steam's popup menus |
 | problem | Steam icons | Steam Twill icons vanish after a Steam client update |
 | question | Worktrees | Should a note record which worktree it came from? |
@@ -273,8 +273,8 @@ links = true
 
 ```toml
 repos = [
-  "github.com/kxress/dotfiles@steam-*",
-  "github.com/kxress/steam-*",
+  "github.com/chrisfls/dotfiles@steam-*",
+  "github.com/chrisfls/steam-*",
 ]
 ```
 
@@ -328,7 +328,7 @@ Only `zettel file` creates projects. When it creates one whose name is within tw
 When `new` or `where` falls through to the inbox at step 5, with no `--project`, it warns:
 
 ```
-zettel: github.com/kxress/steam-twill-icons is in no project; the note is in the inbox.
+zettel: github.com/chrisfls/steam-twill-icons is in no project; the note is in the inbox.
   likely: desktop (sibling steam-twill is in it), steam (same owner, shares "steam")
   file it: zettel file desktop
 ```
@@ -359,7 +359,7 @@ Removing an entry is a hand edit of the TOML file.
 
 ### Output for agents
 
-- `new` prints the note's absolute path on stdout. On stderr it prints the scope and the reason, e.g. `→ desktop (github.com/kxress/steam-twill matches github.com/kxress/steam-*)`, then any warnings and notices.
+- `new` prints the note's absolute path on stdout. On stderr it prints the scope and the reason, e.g. `→ desktop (github.com/chrisfls/steam-twill matches github.com/chrisfls/steam-*)`, then any warnings and notices.
 - `find` prints the archive folder once, then each note's path from the archive root, which holds its scope and ID, its local time and title, and its description indented below. With a query, a second line says how the query was read, and each result has a snippet:
 
   ```

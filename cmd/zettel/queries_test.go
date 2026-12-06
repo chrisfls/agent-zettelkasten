@@ -13,7 +13,7 @@ func TestNoteQueries(t *testing.T) {
 	day := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
 	mk := func(i int, body, meta string) string {
 		fm := desc("note")
-		fm.repo = "github.com/kxress/dotfiles@main"
+		fm.repo = "github.com/chrisfls/dotfiles@main"
 		if meta != "" {
 			fm.blocks = []block{{key: "metadata", text: "metadata:\n" + meta}}
 		}
@@ -57,7 +57,7 @@ func TestNoteQueries(t *testing.T) {
 	check("meta missing", noteFilter{meta: []metaRule{parseMetaRule("nothing")}})
 	check("backlinks", noteFilter{linksTo: n0}, n1)
 	check("folder backlink", noteFilter{linksTo: "desktop/topics/guide/index.md"}, n2)
-	check("repo", noteFilter{repo: func(r string) bool { return r == "github.com/kxress/dotfiles@main" }}, n2, n1, n0)
+	check("repo", noteFilter{repo: func(r string) bool { return r == "github.com/chrisfls/dotfiles@main" }}, n2, n1, n0)
 	check("other scope", noteFilter{scopes: []string{"desktop"}})
 
 	tags, _ := ix.hashtagsInUse(nil)

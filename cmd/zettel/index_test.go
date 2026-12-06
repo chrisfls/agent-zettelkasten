@@ -47,7 +47,7 @@ func openTestIndex(t *testing.T, a archive) *index {
 func TestIndexContents(t *testing.T) {
 	a := indexArchive(t)
 	body := "Menus vanish under #picom, see [[20261203T155100123Z|old]].\n\n## Cause\n\nOverride-redirect. ^why\n"
-	fm := frontMatter{title: "picom blur hides menus", description: "Blur hides popups", tags: []string{"problem"}, repo: "github.com/kxress/x@main",
+	fm := frontMatter{title: "picom blur hides menus", description: "Blur hides popups", tags: []string{"problem"}, repo: "github.com/chrisfls/x@main",
 		blocks: []block{{key: "metadata", text: "metadata:\n  ticket: 42\n  source: {kind: chat}\n"}}}
 	p, err := a.scope(inbox).create(time.Date(2026, 12, 3, 15, 51, 0, 0, time.UTC), fm, body)
 	if err != nil {
@@ -61,7 +61,7 @@ func TestIndexContents(t *testing.T) {
 	err = ix.db.QueryRow("SELECT kind, note_id, utc, title, repo, branch, metadata FROM files WHERE path = ?", a.rel(p)).
 		Scan(&kind, &noteID, &utc, &title, &repo, &branch, &meta)
 	if err != nil || kind != "zettel" || noteID != "20261203T155100000Z" || utc != time.Date(2026, 12, 3, 15, 51, 0, 0, time.UTC).UnixMilli() ||
-		title != "picom blur hides menus" || repo != "github.com/kxress/x" || branch != "main" {
+		title != "picom blur hides menus" || repo != "github.com/chrisfls/x" || branch != "main" {
 		t.Errorf("%v %s %s %d %s %s %s", err, kind, noteID, utc, title, repo, branch)
 	}
 	var ticket int

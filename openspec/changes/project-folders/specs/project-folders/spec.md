@@ -26,22 +26,22 @@ A scope, the inbox included, MAY have a tracked `project.toml` that lists `repos
 A `repos` entry SHALL be a normalized remote, `host/path` without scheme, user, port, trailing slash or `.git` and with the host lowercased, optionally followed by `@<branch>`, the same form as a note's `repo`. In both parts `*` SHALL match any characters except `/`.
 
 #### Scenario: Same repository, different URLs
-- **WHEN** a project lists `github.com/kxress/x` and a repository's remote is `git@github.com:kxress/x.git`, `https://github.com/kxress/x` or `ssh://git@github.com:22/kxress/x.git`
+- **WHEN** a project lists `github.com/chrisfls/x` and a repository's remote is `git@github.com:chrisfls/x.git`, `https://github.com/chrisfls/x` or `ssh://git@github.com:22/chrisfls/x.git`
 - **THEN** the repository resolves to that project
 
 #### Scenario: Pattern covers a new repository
-- **WHEN** a project lists `github.com/kxress/steam-*` and a note is created in a new clone of `github.com/kxress/steam-icons`
+- **WHEN** a project lists `github.com/chrisfls/steam-*` and a note is created in a new clone of `github.com/chrisfls/steam-icons`
 - **THEN** the note is written to that project
 
 #### Scenario: Branch entry
-- **WHEN** a project lists `github.com/kxress/dotfiles@steam-*` and a note is created in a worktree of that repository on branch `steam-theme`
+- **WHEN** a project lists `github.com/chrisfls/dotfiles@steam-*` and a note is created in a worktree of that repository on branch `steam-theme`
 - **THEN** the note is written to that project, and a checkout on another branch does not match the entry
 
 ### Requirement: Project resolution
 The CLI SHALL resolve a scope in this order: `--project`; inside the archive, the scope folder containing the current directory, else the inbox; inside a Git repository, over all its remotes and every scope's entries, the inbox's included, an entry whose branch matches, then an exact entry, then a pattern; a local path containing the repository's main location or the current directory, deepest first; else the inbox. Several scopes at one step SHALL resolve to the inbox with a warning.
 
 #### Scenario: Branch entry beats repository entry
-- **WHEN** project `desktop` lists `github.com/kxress/dotfiles@steam-*`, project `dotfiles` lists `github.com/kxress/dotfiles`, and the current branch is `steam-theme`
+- **WHEN** project `desktop` lists `github.com/chrisfls/dotfiles@steam-*`, project `dotfiles` lists `github.com/chrisfls/dotfiles`, and the current branch is `steam-theme`
 - **THEN** the note is written to `desktop`
 
 #### Scenario: Nested folder projects
@@ -82,7 +82,7 @@ The main location of a repository SHALL be the parent of its Git common director
 When `zettel new` or `zettel where` falls through to the inbox at the last step of resolution, the CLI SHALL warn and list up to three candidate projects, best first: projects holding notes whose `repo` names the same repository, projects of sibling repositories, then projects with an entry of the same owner sharing a name word. It SHALL print the `zettel file` command for the best one, or for a new project named after the repository.
 
 #### Scenario: Sibling repository
-- **WHEN** a note is created in an unmapped clone of `github.com/kxress/steam-icons` whose sibling folder `steam-twill` resolves to `desktop`
+- **WHEN** a note is created in an unmapped clone of `github.com/chrisfls/steam-icons` whose sibling folder `steam-twill` resolves to `desktop`
 - **THEN** the note is in the inbox and the warning lists `desktop` first with `zettel file desktop`
 
 #### Scenario: No candidate
@@ -93,19 +93,19 @@ When `zettel new` or `zettel where` falls through to the inbox at the last step 
 `zettel file <scope> [<repo> | @<branch> | <path>]` SHALL map the source, by default the current repository or folder, to the scope: a remote goes to `project.toml` with the branch when the argument has one, `@<branch>` alone meaning the current repository, and a folder or remote-less repository goes to `project.local.toml` by its main location. It SHALL remove an identical entry from other scopes, move matching inbox notes into the scope, print the changes and sync.
 
 #### Scenario: Repository filed
-- **WHEN** the user runs `zettel file desktop` in a clone of `github.com/kxress/steam-icons` with three inbox notes from it
-- **THEN** `desktop/project.toml` lists `github.com/kxress/steam-icons` and the three notes are in `desktop/zettels/`
+- **WHEN** the user runs `zettel file desktop` in a clone of `github.com/chrisfls/steam-icons` with three inbox notes from it
+- **THEN** `desktop/project.toml` lists `github.com/chrisfls/steam-icons` and the three notes are in `desktop/zettels/`
 
 #### Scenario: Repository moved between projects
-- **WHEN** `github.com/kxress/x` is an entry of `a` and the user runs `zettel file b github.com/kxress/x`
+- **WHEN** `github.com/chrisfls/x` is an entry of `a` and the user runs `zettel file b github.com/chrisfls/x`
 - **THEN** the entry is in `b` only, and notes already in `a` stay there
 
 #### Scenario: Some branches only
-- **WHEN** the user runs `zettel file desktop @steam-*` in a worktree of `github.com/kxress/dotfiles`
-- **THEN** `desktop/project.toml` lists `github.com/kxress/dotfiles@steam-*`
+- **WHEN** the user runs `zettel file desktop @steam-*` in a worktree of `github.com/chrisfls/dotfiles`
+- **THEN** `desktop/project.toml` lists `github.com/chrisfls/dotfiles@steam-*`
 
 #### Scenario: Kept in the inbox
-- **WHEN** the user runs `zettel file inbox` in an unmapped clone of `github.com/kxress/scratch`
+- **WHEN** the user runs `zettel file inbox` in an unmapped clone of `github.com/chrisfls/scratch`
 - **THEN** `inbox/project.toml` lists it, its notes stay in the inbox, and `new` and `where` no longer print suggestions there
 
 ### Requirement: Inbox filing on sync

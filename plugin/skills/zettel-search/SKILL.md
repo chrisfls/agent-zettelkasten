@@ -11,7 +11,7 @@ description: >-
 1. Run `zettel where`. It prints the archive folder, the project this folder belongs to, the path of its latest monthly summary and its five latest notes. Read the summary and the notes that look relevant first.
 2. Run `zettel find` to look further. It lists notes, newest first, or ranked when you give a query:
    - `zettel find picom blur` ranks by words and meaning; `zettel find <id>` finds notes like that one.
-   - Filters combine with a query or stand alone: `--date 2026-12-03`, `--date 2026-12` or `--date 2026-11-01..2026-12-01` (local days, the end exclusive), `--tag problem`, `--meta ticket=42` or `--meta ticket`, `--links-to <id or name>` for backlinks, `--repo github.com/kxress/steam-twill`.
+   - Filters combine with a query or stand alone: `--date 2026-12-03`, `--date 2026-12` or `--date 2026-11-01..2026-12-01` (local days, the end exclusive), `--tag problem`, `--meta ticket=42` or `--meta ticket`, `--links-to <id or name>` for backlinks, `--repo github.com/chrisfls/steam-twill`.
    - Results stay in the current project; widen with `--project <name>` or `--all`, and check the inbox too.
 3. Quote phrases that must appear exactly, in the current shell's form, and check the `query:` line, which shows how `find` read the query:
    - Bash and PowerShell 7: `zettel find '"class_g" blur'`

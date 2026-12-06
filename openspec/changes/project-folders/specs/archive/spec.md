@@ -103,28 +103,28 @@ The CLI SHALL write front matter `tags` on one line as a YAML flow array, `[a, b
 `zettel new` SHALL add `repo` when the current directory is in a Git repository with a remote, unless the repository's entries or paths resolve it to a scope other than the note's: the normalized remote that matched a scope, else `origin`, else the first remote, then `@` and the current branch, left out on a detached HEAD. A `repo` value SHALL have the form of a project entry without patterns, split into repository and branch at its first `@`.
 
 #### Scenario: Note from a worktree
-- **WHEN** an agent creates a note in a worktree of `github.com/kxress/dotfiles` on branch `steam-theme`
-- **THEN** the front matter holds `repo: github.com/kxress/dotfiles@steam-theme`
+- **WHEN** an agent creates a note in a worktree of `github.com/chrisfls/dotfiles` on branch `steam-theme`
+- **THEN** the front matter holds `repo: github.com/chrisfls/dotfiles@steam-theme`
 
 #### Scenario: Detached HEAD
-- **WHEN** an agent creates a note in a checkout of `github.com/kxress/dotfiles` with a detached HEAD
-- **THEN** the front matter holds `repo: github.com/kxress/dotfiles`
+- **WHEN** an agent creates a note in a checkout of `github.com/chrisfls/dotfiles` with a detached HEAD
+- **THEN** the front matter holds `repo: github.com/chrisfls/dotfiles`
 
 #### Scenario: Branch with a slash
-- **WHEN** an agent creates a note on branch `feature/icons` of `github.com/kxress/x`
-- **THEN** the front matter holds `repo: github.com/kxress/x@feature/icons`, which the entry `github.com/kxress/x@feature/*` matches
+- **WHEN** an agent creates a note on branch `feature/icons` of `github.com/chrisfls/x`
+- **THEN** the front matter holds `repo: github.com/chrisfls/x@feature/icons`, which the entry `github.com/chrisfls/x@feature/*` matches
 
 #### Scenario: Folder without Git
 - **WHEN** an agent creates a note with `--tag idea` in a folder that is not in a repository
 - **THEN** the front matter holds only `title`, `description` and `tags`
 
 #### Scenario: Note sent to another scope
-- **WHEN** an agent in a clone of `github.com/kxress/dotfiles`, which resolves to project `dotfiles`, runs `zettel new --project inbox`
+- **WHEN** an agent in a clone of `github.com/chrisfls/dotfiles`, which resolves to project `dotfiles`, runs `zettel new --project inbox`
 - **THEN** the note has no `repo` key and later syncs leave it in the inbox
 
 #### Scenario: Unmapped repository
-- **WHEN** an agent in an unmapped clone of `github.com/kxress/scratch` runs `zettel new --project desktop`
-- **THEN** the note in `desktop` holds `repo: github.com/kxress/scratch@<branch>`
+- **WHEN** an agent in an unmapped clone of `github.com/chrisfls/scratch` runs `zettel new --project desktop`
+- **THEN** the note in `desktop` holds `repo: github.com/chrisfls/scratch@<branch>`
 
 ### Requirement: Custom metadata
 Any note MAY carry `metadata`, a user-built YAML mapping with any keys, values and nesting. `zettel new --meta <key>=<value>` SHALL set keys, nesting at `.` and parsing the value as one line of YAML. Otherwise the CLI MUST NOT add, remove or change anything in it, except to redact credentials, and SHALL keep it when rewriting front matter. `zettel check` SHALL report a `metadata` that is not a mapping.
@@ -268,7 +268,7 @@ An optional synced `zettel.toml` at the archive root MAY hold `keys` and a `[lin
 - **THEN** `zettel check` reports `priority` with the allowed keys and exits nonzero
 
 #### Scenario: Rule for a strict field
-- **WHEN** `zettel.toml` has `repo = ["github.com/kxress/*"]` under `[lint]`
+- **WHEN** `zettel.toml` has `repo = ["github.com/chrisfls/*"]` under `[lint]`
 - **THEN** `zettel check` reports the file as invalid
 
 #### Scenario: Rule does not extend the tag set
@@ -283,11 +283,11 @@ An optional synced `zettel.toml` at the archive root MAY hold `keys` and a `[lin
 - **THEN** every note in any scope that links to that ID is listed
 
 #### Scenario: Notes from one repository
-- **WHEN** an agent runs `zettel find --all --repo github.com/kxress/dotfiles`
+- **WHEN** an agent runs `zettel find --all --repo github.com/chrisfls/dotfiles`
 - **THEN** notes from every branch of that repository are listed from every scope
 
 #### Scenario: Notes from some branches
-- **WHEN** an agent runs `zettel find --all --repo github.com/kxress/dotfiles@steam-*`
+- **WHEN** an agent runs `zettel find --all --repo github.com/chrisfls/dotfiles@steam-*`
 - **THEN** only notes whose `repo` has a branch matching `steam-*` are listed
 
 ### Requirement: Search query

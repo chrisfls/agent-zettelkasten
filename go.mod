@@ -1,4 +1,4 @@
-module github.com/kxress/agent-zettelkasten
+module github.com/chrisfls/agent-zettelkasten
 
 go 1.27
 

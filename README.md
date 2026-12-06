@@ -6,7 +6,7 @@ The archive is one Git repository of plain Markdown. Its top-level folders are p
 
 ## Set up
 
-Download `zettel` for your system from the [releases](https://github.com/kxress/agent-zettelkasten/releases) and put it on your PATH. To build it instead:
+Download `zettel` for your system from the [releases](https://github.com/chrisfls/agent-zettelkasten/releases) and put it on your PATH. To build it instead:
 
 ```sh
 mise install
@@ -29,7 +29,7 @@ git clone <url> ~/Documents/zettelkasten
 Install the Claude Code plugin:
 
 ```sh
-claude plugin marketplace add kxress/agent-zettelkasten
+claude plugin marketplace add chrisfls/agent-zettelkasten
 claude plugin install zettelkasten@agent-zettelkasten
 ```
 
@@ -71,7 +71,7 @@ The inbox and every project have the same layout. Project names match `[a-z0-9][
 title: picom blur hides Steam's popup menus
 description: Steam's menus are override-redirect windows that picom blurred away; excluding them by class_g fixed it
 tags: [discovery, problem]
-repo: github.com/kxress/steam-twill@steam-theme
+repo: github.com/chrisfls/steam-twill@steam-theme
 metadata:
   ticket: 42
 ---
@@ -80,7 +80,7 @@ Body with [[20261203T155100123Z]], [[reporting]] and #steam.
 ```
 
 - **ID:** the file name, a UTC time to the millisecond. The folder is its UTC date.
-- **`title`:** a short statement of the note's point, never only its topic, such as `Keep master as the default branch in kxress repos` rather than `Branch naming`. One line; a warning over 80 characters.
+- **`title`:** a short statement of the note's point, never only its topic, such as `Keep master as the default branch in chrisfls repos` rather than `Branch naming`. One line; a warning over 80 characters.
 - **`description`:** a one-line summary with the cause, outcome or context the title leaves out. A warning over 200 characters.
 - **`tags`:** one or more from a fixed set, saying what kind of statement the note makes:
 
@@ -126,7 +126,7 @@ A project says which repositories and folders it holds:
 
 ```toml
 # project.toml
-repos = ["github.com/kxress/steam-twill", "github.com/kxress/dotfiles@steam-*"]
+repos = ["github.com/chrisfls/steam-twill", "github.com/chrisfls/dotfiles@steam-*"]
 ```
 
 ```toml

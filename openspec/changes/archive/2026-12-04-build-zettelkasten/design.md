@@ -87,4 +87,4 @@ Sync merges instead of rebasing. Aborting a rebase resets the working tree and c
 
 ## Open Questions
 
-1. Names and visibility of the kxress remotes for the tool and the archive.
+1. Names and visibility of the chrisfls remotes for the tool and the archive.
