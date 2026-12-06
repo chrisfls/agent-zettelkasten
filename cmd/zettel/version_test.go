@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"os"
+	"regexp"
 	"testing"
 )
 
@@ -32,5 +33,18 @@ func TestVersionMatchesPlugins(t *testing.T) {
 				t.Errorf("%s: version %q, CLI version %q", path, v, version)
 			}
 		}
+	}
+
+	const amp = "amp/zettelkasten/index.ts"
+	data, err := os.ReadFile("../../" + amp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`(?m)^const VERSION = "([^"]+)"`).FindSubmatch(data)
+	if m == nil {
+		t.Fatalf("%s: no const VERSION line", amp)
+	}
+	if string(m[1]) != version {
+		t.Errorf("%s: version %q, CLI version %q", amp, m[1], version)
 	}
 }

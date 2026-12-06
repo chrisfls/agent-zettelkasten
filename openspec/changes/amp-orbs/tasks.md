@@ -17,14 +17,14 @@ Every test uses a temporary archive and a local bare repository, never `~/Deskto
 
 ## 3. Orb facts
 
-- [ ] 3.1 On a real orb with `amp -ox`, record: the OS and architecture, the directories on the agent shell's `PATH` that the agent's user can write, whether `gh` is signed in, whether `git ls-remote` and `git push --dry-run` reach `github.com/chrisfls/zettelkasten`, and whether `echo <prompt> | amp -x -m low` prints a reply. Print no environment value, token or `~/.env` content. Verify: each fact is written into design.md, and every decision that depends on a fact still holds or is updated with Chris's approval
+- [x] 3.1 On a real orb with `amp -ox`, record: the OS and architecture, the directories on the agent shell's `PATH` that the agent's user can write, whether `gh` is signed in, whether `git ls-remote` and `git push --dry-run` reach `github.com/chrisfls/zettelkasten`, and whether `echo <prompt> | amp -x -m low` prints a reply. Print no environment value, token or `~/.env` content. Verify: each fact is written into design.md, and every decision that depends on a fact still holds or is updated with Chris's approval
 
 ## 4. Amp plugin
 
-- [ ] 4.1 Extend `TestVersionMatchesPlugins` to read `const VERSION` from `amp/zettelkasten/index.ts`. Verify: the test fails while the file is missing
-- [ ] 4.2 Write `amp/zettelkasten/index.ts`: the `AMP_ORB` check, the binary install with the checksum check, the wrapper, the archive steps and the redacted notifications from design.md. Verify: the 4.1 test passes, and `bun build --no-bundle amp/zettelkasten/index.ts` reports no errors
+- [x] 4.1 Extend `TestVersionMatchesPlugins` to read `const VERSION` from `amp/zettelkasten/index.ts`. Verify: the test fails while the file is missing
+- [x] 4.2 Write `amp/zettelkasten/index.ts`: the `AMP_ORB` check, the binary install with the checksum check, the wrapper, the archive steps and the redacted notifications from design.md. Verify: the 4.1 test passes, and `bun build --no-bundle amp/zettelkasten/index.ts` reports no errors
 - [ ] 4.3 Write `scripts/publish-amp.sh` and the `publish-amp` task in `mise.toml`. Verify: against two local bare repositories, one holding an unrelated skill, a run commits only the owned paths, a second run commits nothing, and a run after the remote moved on stops with the rejected push
-- [ ] 4.4 Add the Amp section to the README: the Mac, orbs, runners, `ZETTEL_REMOTE_URL`, strict push, the orb summarizer, GitHub access from an orb (the Amp GitHub app, or a token as an Amp personal secret), and `mise run publish-amp` under "Develop". Replace the `amp skill add` line. Verify: every command in the section runs as written
+- [ ] 4.4 Add the Amp section to the README: the Mac, orbs, runners, `ZETTEL_REMOTE_URL`, strict push, the orb summarizer, GitHub access from an orb (the Amp GitHub connection with the Amp app on both repositories), and `mise run publish-amp` under "Develop". Replace the `amp skill add` line. Verify: every command in the section runs as written
 
 ## 5. Release and orb checks
 

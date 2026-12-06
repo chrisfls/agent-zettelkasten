@@ -7,7 +7,13 @@ See proposal.md for the motivation. These facts shape the approach:
 - `chrisfls/agent-zettelkasten` is private, so its release assets need GitHub credentials to download.
 - Chris's orbs come from a self-hosted orb provider (`com.chrisfls.amp-orb-provider`, `~/.amp/orb/dispatch.sh`). It runs each orb as a `linux/arm64` Docker container in OrbStack on the Mac. The only binary an orb needs is `zettel_<ver>_linux_arm64`. Amp's built-in orbs may be `linux/amd64`, so the plugin picks the asset from the orb's OS and architecture.
 - Amp sets `AMP_ORB=1` for processes in an orb. Amp writes the Workspace, Project and Personal Environment Variables from Amp settings to `~/.env` in the orb, and `~/.bashrc`, `~/.bash_profile` and `~/.profile` read that file.
-- Chris's Amp runner is the Mac itself (`com.chrisfls.amp-runner`, runner ID `klap1-mac`, started by launchd). Its environment sets `PATH` with `~/.local/bin` but not `ZETTEL_HOME`. A runner thread that runs `zettel` today would create an empty archive in `~/Documents/zettelkasten`.
+- Chris's Amp runner is the Mac itself (`com.chrisfls.amp-runner`, runner ID `klap1-mac`, started by launchd). Its launch agent now sets `ZETTEL_HOME` to the Mac's archive, so runner threads use the Mac's setup.
+- The orb probe of 2026-12-06 (`amp -ox`, threads `T-01a24ca0-c0d1-7360-b422-67df4f8e60dd` and `T-01a24ca4-6467-733e-be4e-3238cf24eca1`) found:
+  - The orb is `Linux aarch64`, the user is `user` and `HOME` is `/home/user`.
+  - The agent shell's `PATH` is `~/.amp/bin`, `/opt/git/bin`, `~/.local/bin`, `~/.nix-profile/bin`, then the system directories. `~/.local/bin` is on it but does not exist; only `~/.amp/bin`, which holds Amp's own `amp` and `gh`, is writable.
+  - `git`, `tar`, `sha256sum`, `curl` and `bun` are installed. `zettel` and `claude` are not.
+  - Git and `gh` get GitHub credentials from Amp (`amp git-credential-helper`), which hands out a short-lived token for the user's GitHub connection. Chris's Amp account has no GitHub connection yet, so `git ls-remote`, `git clone` and `git push --dry-run` of `chrisfls/zettelkasten` fail, and `gh release view` of `chrisfls/agent-zettelkasten` says the release is not found. `GH_TOKEN` and `GITHUB_TOKEN` are not set.
+  - `echo <prompt> | amp -x -m low` prints the reply.
 - The Amp User Skills repository does not exist yet (`amp clone user-skills` says so). The User Plugins repository exists and is empty. A User Skill sits at the repository root as `<name>/SKILL.md`.
 - On the Mac, Amp uses the first skill with a given name, and the Claude Code plugin cache comes before the User Skills repository. The Mac keeps reading the cache copy, which is the same version.
 - `initArchive(dir, remote)` in `cmd/zettel/git.go` already clones a remote into a missing or empty folder and sets `master` for an empty remote. Today only tests pass a remote.
@@ -38,7 +44,7 @@ An environment variable beats a flag, because the agent runs `zettel` and would 
 
 ### Plugin layout and version
 
-`amp/zettelkasten/index.ts` is a directory plugin. It starts with `const VERSION = "0.4.0"`, and `TestVersionMatchesPlugins` reads that line with a regular expression. It registers one `session.start` handler, and only when `process.env.AMP_ORB === "1"`. `executor.kind` was the alternative, but the docs do not say what a runner reports, and a runner can be the Mac.
+`amp/zettelkasten/index.ts` is a directory plugin. It starts with `const VERSION = "<version>"`, and `TestVersionMatchesPlugins` reads that line with a regular expression. It registers one `session.start` handler, and only when `process.env.AMP_ORB === "1"`. `executor.kind` was the alternative, but the docs do not say what a runner reports, and a runner can be the Mac.
 
 The handler is idempotent and awaits each step:
 
@@ -48,11 +54,13 @@ The handler is idempotent and awaits each step:
 4. Read `git remote get-url origin`. Add it when it is missing. When it names another repository, notify the user and stop.
 5. Run `zettel sync` through the wrapper, which pushes commits a resumed orb left behind. With strict push on, a failure exits nonzero, and the plugin notifies the user.
 
-Failures go to `ctx.ui.notify` and `amp.logger`. Every message passes through a function that strips `user:token@` from URLs and drops lines that name `~/.env`. The plugin never reads `~/.env`.
+The plugin runs each command with `bash -c` in its own environment, which Amp's executor also gives the agent's shell. A login shell was the alternative, but Debian's `/etc/profile` resets `PATH` and would drop `~/.amp/bin`, where `gh` lives.
+
+Failures go to `ctx.ui.notify` and the handler's logger. Every message passes through a function that strips `user:token@` from URLs and drops lines that name `~/.env`. The plugin never reads `~/.env`.
 
 ### Settings reach the agent's shell: a `zettel` wrapper
 
-The plugin writes a POSIX `sh` script named `zettel` into a directory on the agent shell's `PATH`, which the orb probe identifies. The script sets defaults with `: "${ZETTEL_HOME:=$HOME/zettelkasten}"` and the same pattern for `ZETTEL_REQUIRE_PUSH` and `ZETTEL_SUMMARIZER`, exports them, and runs `exec <cache>/<VERSION>/zettel "$@"`. A value from Amp settings, which arrives through `~/.env`, wins.
+The plugin writes a POSIX `sh` script named `zettel` into `~/.local/bin`, creating the folder. The probe found it on the agent shell's `PATH` and empty; `~/.amp/bin` is writable too, but Amp owns it. The script sets defaults with `: "${ZETTEL_HOME:=$HOME/zettelkasten}"` and the same pattern for `ZETTEL_REMOTE_URL` (`https://github.com/chrisfls/zettelkasten.git`), `ZETTEL_REQUIRE_PUSH` (`1`) and `ZETTEL_SUMMARIZER`, exports them, and runs `exec <cache>/<VERSION>/zettel "$@"`. A value from Amp settings wins.
 
 The alternatives:
 
@@ -62,7 +70,7 @@ The alternatives:
 
 ### Getting the binary
 
-Pending Chris's answer, because the repository is private. The recommended way is `gh release download v<VERSION> -R chrisfls/agent-zettelkasten -p zettel_<VERSION>_<os>_<arch>.tar.gz -p checksums.txt`, if the orb's `gh` is signed in through Amp's GitHub connection. The token then stays inside `gh`. The plugin checks the SHA-256 against `checksums.txt` and extracts the archive with `tar`.
+Chris chose `gh release download v<VERSION> -R chrisfls/agent-zettelkasten -p zettel_<VERSION>_<os>_<arch>.tar.gz -p checksums.txt`. The orb's `gh` gets its token from Amp's GitHub connection, so the token stays inside `gh`. A second download of the same version is skipped, and concurrent `session.start` handlers share one download. The plugin checks the SHA-256 against `checksums.txt` and extracts the archive with `tar`.
 
 ### Summarizer in orbs
 
@@ -79,14 +87,14 @@ The task is a `bash` script in `scripts/publish-amp.sh`, run by hand on the Mac 
 
 A GitHub Actions job was the alternative. It would need an Amp credential in the repository's secrets for a step that runs once per release.
 
-### Release v0.4.0
+### Release version
 
-The archived `project-folders` change left its task 11.3, "Tag v0.4.0", open. This tag covers it, and the Amp release task runs after it.
+`v0.4.0` was tagged at `6b9b366` and released on 2026-12-06, before this change's commits, so this change needs a new version, which Chris picks. The bump changes `version` in `cmd/zettel/main.go`, the three plugin manifests and `VERSION` in the Amp plugin together. The `v0.4.0` release closes task 11.3 of the archived `project-folders` change. The Amp release task runs after this change's tag.
 
 ## Risks / Trade-offs
 
 - [`session.start` might not finish before the first tool call] → The orb test runs `amp -ox --plugin-ready-timeout 60` and checks the order in the thread. If the order is not kept, the first `zettel` call in a thread can still succeed, because the CLI clones on first use. Only the push of a resumed orb's leftover commits would wait for the next write.
-- [The orb cannot push to `chrisfls/zettelkasten`] → The orb probe tests `git push --dry-run`. If it fails, the Amp GitHub app must be given that repository, or the user adds a token as an Amp personal secret, and the README says so.
+- [The orb cannot reach `chrisfls/zettelkasten` or `chrisfls/agent-zettelkasten`] → The probe confirmed it: Chris's Amp account has no GitHub connection. Chris connects GitHub at `https://ampcode.com/settings/integrations` and installs the Amp app on `chrisfls` with both repositories. Amp's docs say GitHub needs no token in the orb and warn against Git credential entries for GitHub, so the README names only the GitHub connection.
 - [Strict push turns a network blip into a failed command] → The note stays committed locally, and the next write or the next thread's bootstrap pushes it. The nonzero exit tells the agent that GitHub does not have it yet.
 - [The nested `amp -x` summarizer costs a thread per summary] → It runs only when the agent runs `zettel summarize` in an orb. The cheapest mode keeps the cost low.
 - [The self-hosted orb provider hung for 305 s on the OrbStack Docker engine during the probe] → This is outside this repository. The verification steps note it when they cannot start an orb.
