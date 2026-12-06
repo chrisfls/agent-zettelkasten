@@ -73,7 +73,7 @@ func TestSummaryLevels(t *testing.T) {
 	if n, err := summarizeWith(t, a, now, f); err != nil || n != 3 {
 		t.Fatalf("wrote %d, %v", n, err)
 	}
-	daily := read(t, a, "inbox/summaries/daily/2026/11/2026-11-30.md")
+	daily := read(t, a, "inbox/summaries/daily/2026/2026-11/2026-11-30.md")
 	if !strings.HasPrefix(daily, "---\ntitle: Things happened\ndescription: A day of things\n---\n\n- Did [[x]].\n\n#### Zettels\n\n- [[20261130T100000000Z|First]] `") ||
 		strings.Contains(daily, "[[made]]") || strings.Count(daily, "\n- [[") != 2 {
 		t.Errorf("daily summary:\n%s", daily)
@@ -82,7 +82,7 @@ func TestSummaryLevels(t *testing.T) {
 		t.Errorf("prompt:\n%s", f.calls[0])
 	}
 	monthly := read(t, a, "inbox/summaries/monthly/2026/2026-11.md")
-	if !strings.Contains(monthly, "#### Days\n\n- [[inbox/summaries/daily/2026/11/2026-11-30]] `"+blobHash([]byte(daily))+"`\n") {
+	if !strings.Contains(monthly, "#### Days\n\n- [[inbox/summaries/daily/2026/2026-11/2026-11-30]] `"+blobHash([]byte(daily))+"`\n") {
 		t.Errorf("monthly summary:\n%s", monthly)
 	}
 
@@ -199,7 +199,7 @@ func TestSummaryCascadeInProject(t *testing.T) {
 	if n, err := summarizeWith(t, a, now, f); err != nil || n != 3 {
 		t.Fatalf("wrote %d, %v", n, err)
 	}
-	dayRel := "desktop/summaries/daily/2026/12/2026-12-03.md"
+	dayRel := "desktop/summaries/daily/2026/2026-12/2026-12-03.md"
 	if got := read(t, a, dayRel); !strings.Contains(got, "- See [["+id+"|picom blur hides menus]].") {
 		t.Errorf("daily:\n%s", got)
 	}

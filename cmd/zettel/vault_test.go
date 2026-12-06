@@ -26,8 +26,8 @@ func TestVault(t *testing.T) {
 	a := copyVault(t)
 	problems, notes, err := a.check()
 	want := []string{
-		"desktop/zettels/2026/12/04/20261204T090000000Z.md: hashtag #y1984 is not in the zettel.toml `tags` rule",
-		"desktop/zettels/2026/12/04/20261204T090000000Z.md: [[notes]] is ambiguous: desktop/topics/notes.md, laptop/topics/notes.md",
+		"desktop/zettels/2026/2026-12/2026-12-04/20261204T090000000Z.md: hashtag #y1984 is not in the zettel.toml `tags` rule",
+		"desktop/zettels/2026/2026-12/2026-12-04/20261204T090000000Z.md: [[notes]] is ambiguous: desktop/topics/notes.md, laptop/topics/notes.md",
 	}
 	if err != nil || notes != 2 || strings.Join(problems, "\n") != strings.Join(want, "\n") {
 		t.Errorf("%d notes, %v:\n%s", notes, err, strings.Join(problems, "\n"))

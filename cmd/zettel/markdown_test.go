@@ -8,7 +8,7 @@ import (
 
 func TestParseLinks(t *testing.T) {
 	body := "See [[20261203T155100123Z]] and [[id#Cause|old text]], [[x#Heading#Sub]],\n" +
-		"[[x#^b1|t]], ![[pic.png]], [[#Local]] and [[desktop/summaries/daily/2026/12/2026-12-03]].\n\n" +
+		"[[x#^b1|t]], ![[pic.png]], [[#Local]] and [[desktop/summaries/daily/2026/2026-12/2026-12-03]].\n\n" +
 		"| a | b |\n|---|---|\n| [[tid\\|Title here]] | x |\n\n" +
 		"`[[code]]`\n\n```\n[[fenced]]\n```\n\n<div>[[html]]</div>\n"
 	doc := parseBody([]byte(body))
@@ -23,7 +23,7 @@ func TestParseLinks(t *testing.T) {
 		`x||b1|"t"|true|false|false|"t"`,
 		`pic.png|||""|false|true|false|"pic.png"`,
 		`|Local||""|false|false|false|"#Local"`,
-		`desktop/summaries/daily/2026/12/2026-12-03|||""|false|false|false|"desktop/summaries/daily/2026/12/2026-12-03"`,
+		`desktop/summaries/daily/2026/2026-12/2026-12-03|||""|false|false|false|"desktop/summaries/daily/2026/2026-12/2026-12-03"`,
 		`tid|||"Title here"|true|false|true|"Title here"`,
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {

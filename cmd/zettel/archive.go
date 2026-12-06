@@ -68,7 +68,7 @@ func parseID(id string) (time.Time, error) {
 }
 
 func (s scope) dayDir(t time.Time) string {
-	return filepath.Join(s.dir, "zettels", filepath.FromSlash(t.UTC().Format("2006/01/02")))
+	return filepath.Join(s.dir, "zettels", filepath.FromSlash(t.UTC().Format("2006/2006-01/2006-01-02")))
 }
 
 func (s scope) notePath(t time.Time) string {

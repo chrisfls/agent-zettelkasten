@@ -80,7 +80,7 @@ func (s scope) summaryPath(p period) string {
 	base := filepath.Join(s.dir, "summaries", levels[p.level].name)
 	switch p.level {
 	case daily:
-		return filepath.Join(base, p.start.Format("2006"), p.start.Format("01"), p.key()+".md")
+		return filepath.Join(base, p.start.Format("2006"), p.start.Format("2006-01"), p.key()+".md")
 	case monthly:
 		return filepath.Join(base, p.start.Format("2006"), p.key()+".md")
 	}
@@ -164,10 +164,10 @@ func (s scope) periods(level int) ([]period, error) {
 	switch level {
 	case daily:
 		patterns = []string{"zettels/*/*/*", "summaries/daily/*/*/*.md"}
-		layouts = []string{"2006/01/02", "2006-01-02.md"}
+		layouts = []string{"2006-01-02", "2006-01-02.md"}
 	case monthly:
 		patterns = []string{"summaries/daily/*/*", "summaries/monthly/*/*.md"}
-		layouts = []string{"2006/01", "2006-01.md"}
+		layouts = []string{"2006-01", "2006-01.md"}
 	case yearly:
 		patterns = []string{"summaries/monthly/*", "summaries/yearly/*.md"}
 		layouts = []string{"2006", "2006.md"}

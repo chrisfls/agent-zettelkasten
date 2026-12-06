@@ -57,11 +57,11 @@ func writeGitConfig(t *testing.T) string {
 
 func TestTidyHandWritten(t *testing.T) {
 	one, _ := clones(t)
-	crlf := "inbox/zettels/2026/12/03/20261203T120000000Z.md"
+	crlf := "inbox/zettels/2026/2026-12/2026-12-03/20261203T120000000Z.md"
 	write(t, filepath.Join(one.dir, crlf), "---\r\ntags: [progress]\r\nmetadata:\r\n  b: 1 # kept\r\n  a: 2\r\nzz: kept\r\naliases: [Hand]\r\ntitle: Hand  \r\ndescription: Written\r\n---\r\n\r\nLine one  \r\nLine two [[x|y]]\r\n\r\n\r\n")
-	old := "inbox/zettels/2026/12/03/20261203T130000000Z.md"
+	old := "inbox/zettels/2026/2026-12/2026-12-03/20261203T130000000Z.md"
 	write(t, filepath.Join(one.dir, old), "summary: picom blur hides menus\n---\n\nBody #problem #checkpoint\n")
-	secret := "inbox/zettels/2026/12/03/20261203T140000000Z.md"
+	secret := "inbox/zettels/2026/2026-12/2026-12-03/20261203T140000000Z.md"
 	write(t, filepath.Join(one.dir, secret), "---\ntitle: Key\ndescription: Pasted\ntags: [progress]\n---\n\nexport ANTHROPIC_API_KEY=sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789\n")
 	mustSync(t, one)
 
@@ -85,7 +85,7 @@ func TestTidyHandWritten(t *testing.T) {
 
 func TestProjectSummaryConflictTakesUpstream(t *testing.T) {
 	one, two := clones(t)
-	rel := "desktop/summaries/daily/2026/12/2026-12-03.md"
+	rel := "desktop/summaries/daily/2026/2026-12/2026-12-03.md"
 	write(t, filepath.Join(one.dir, rel), "one\n")
 	write(t, filepath.Join(two.dir, rel), "two\n")
 	mustSync(t, one)
@@ -129,7 +129,7 @@ func TestTitleChangeReachesLinksBeforePush(t *testing.T) {
 	}
 	targetRel := one.rel(target)
 	write(t, filepath.Join(one.dir, targetRel), strings.Replace(read(t, one, targetRel), "title: Old title", "title: New title", 1))
-	write(t, filepath.Join(two.dir, "inbox/zettels/2026/12/04/20261204T120000000Z.md"), "---\ntitle: Other\ndescription: Other\ntags: [progress]\n---\n\nx\n")
+	write(t, filepath.Join(two.dir, "inbox/zettels/2026/2026-12/2026-12-04/20261204T120000000Z.md"), "---\ntitle: Other\ndescription: Other\ntags: [progress]\n---\n\nx\n")
 	mustSync(t, one)
 	mustSync(t, two) // merges the new title and relinks before pushing
 	if got := read(t, two, linkRel); !strings.Contains(got, "[["+id+"|New title]]") {

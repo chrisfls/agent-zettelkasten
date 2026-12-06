@@ -6,7 +6,7 @@
 
 ## 2. New layout in code and tests
 
-- [ ] 2.1 Change `scope.dayDir` to `2006/2006-01/2006-01-02`, `scope.summaryPath` to nest daily summaries by `yyyy/yyyy-mm`, and the layouts of `scope.periods` to the last segment only (`2006-01-02`, `2006-01-02.md`, `2006-01`); update the old paths in `archive_test.go`, `commands_test.go`, `git_test.go`, `links_test.go`, `markdown_test.go`, `scope_test.go`, `summary_test.go`, `sync_test.go` and `vault_test.go`; verify `go test ./cmd/zettel` passes and `grep -rnE '20[0-9]{2}/[0-9]{2}/[0-9]{2}' cmd` finds nothing.
+- [x] 2.1 Change `scope.dayDir` to `2006/2006-01/2006-01-02`, `scope.summaryPath` to nest daily summaries by `yyyy/yyyy-mm`, and the layouts of `scope.periods` to the last segment only (`2006-01-02`, `2006-01-02.md`, `2006-01`); update the old paths in `archive_test.go`, `commands_test.go`, `git_test.go`, `links_test.go`, `markdown_test.go`, `scope_test.go`, `summary_test.go`, `sync_test.go` and `vault_test.go`; verify `go test ./cmd/zettel` passes and `grep -rnE '20[0-9]{2}/[0-9]{2}/[0-9]{2}' cmd` finds nothing.
 - [ ] 2.2 Add tests that a note at 23:59:59.999 UTC is created in its UTC day folder, that `zettel check` reports a note left at `zettels/<yyyy>/<mm>/<dd>/` as not matching a UTC timestamp, and that a daily summary is written at `summaries/daily/<yyyy>/<yyyy-mm>/<yyyy-mm-dd>.md` and found by `periods`; verify the new tests pass.
 - [ ] 2.3 Run `mise run check` and verify it exits 0.
 
