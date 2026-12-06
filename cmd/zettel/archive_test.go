@@ -36,6 +36,35 @@ func TestCreateUsesUTCAndAvoidsCollisions(t *testing.T) {
 	}
 }
 
+func TestCreateKeepsTheUTCDayAtTheEnd(t *testing.T) {
+	a := userArchive(t.TempDir())
+	now := time.Date(2026, 12, 3, 23, 59, 59, 999e6, time.UTC)
+	last, err := a.scope(inbox).create(now, desc("Last"), "Body")
+	if err != nil {
+		t.Fatal(err)
+	}
+	next, err := a.scope(inbox).create(now, desc("Next"), "Body")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := filepath.Dir(last), filepath.Join(a.dir, "inbox", "zettels", "2026", "2026-12", "2026-12-03"); got != want {
+		t.Errorf("last in %s, want %s", got, want)
+	}
+	if got, want := filepath.Dir(next), filepath.Join(a.dir, "inbox", "zettels", "2026", "2026-12", "2026-12-04"); got != want {
+		t.Errorf("next in %s, want %s", got, want)
+	}
+}
+
+func TestCheckReportsTheOldDateFolders(t *testing.T) {
+	a := userArchive(t.TempDir())
+	rel := "inbox/zettels/2026/12/03/20261203T120000000Z.md"
+	write(t, filepath.Join(a.dir, rel), "---\ntitle: Old\ndescription: Old\ntags: [progress]\n---\n\nBody\n")
+	problems, notes, err := a.check()
+	if err != nil || notes != 0 || len(problems) != 1 || problems[0] != rel+": name or folder does not match a UTC timestamp" {
+		t.Errorf("problems = %v, notes = %d, %v", problems, notes, err)
+	}
+}
+
 func TestCreateRejectsBadSummary(t *testing.T) {
 	a := userArchive(t.TempDir())
 	for _, summary := range []string{"", " ", "a\nb"} {
