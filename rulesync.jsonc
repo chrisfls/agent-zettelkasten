@@ -1,0 +1,56 @@
+{
+  "$schema": "https://github.com/dyoshikawa/rulesync/releases/latest/download/config-schema.json",
+  "delete": true,
+  "global": false,
+  // rulesync-deploy passes the targets it detects and no features.
+  "features": ["rules", "skills", "subagents"],
+  // Write the generated paths to .git/info/exclude, so a deploy on any machine
+  // leaves the tracked .gitignore unchanged.
+  "gitignoreDestination": "gitexclude",
+  "sources": [
+    {
+      // Go skills that apply to a standard-library CLI such as zettel. The framework and
+      // library skills, such as cobra, grpc, and samber/lo, are left out.
+      "source": "samber/cc-skills-golang",
+      "skills": [
+        "golang-benchmark",
+        "golang-cli",
+        "golang-code-style",
+        "golang-concurrency",
+        "golang-context",
+        "golang-continuous-integration",
+        "golang-data-structures",
+        "golang-dependency-management",
+        "golang-design-patterns",
+        "golang-documentation",
+        "golang-error-handling",
+        "golang-gopls",
+        "golang-lint",
+        "golang-modernize",
+        "golang-naming",
+        "golang-performance",
+        "golang-project-layout",
+        "golang-refactoring",
+        "golang-safety",
+        "golang-security",
+        "golang-structs-interfaces",
+        "golang-testing",
+        "golang-troubleshooting"
+      ]
+    },
+    {
+      // The core OpenSpec workflow. The ref matches the installed
+      // `openspec` CLI, which the skills run.
+      "source": "Fission-AI/OpenSpec",
+      "ref": "v2.2.0",
+      "skills": [
+        "openspec-explore",
+        "openspec-propose",
+        "openspec-apply-change",
+        "openspec-update-change",
+        "openspec-sync-specs",
+        "openspec-archive-change"
+      ]
+    }
+  ]
+}

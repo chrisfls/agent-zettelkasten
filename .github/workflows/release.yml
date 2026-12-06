@@ -16,7 +16,7 @@ jobs:
       - name: Check
         run: mise run check
       - name: Tag matches version
-        run: test "${GITHUB_REF_NAME#v}" = "$(go run ./cmd/zettel version)"
+        run: test "${GITHUB_REF_NAME#v}" = "$(go run ./cmd/zettel --version)"
       - name: Build
         run: |
           set -eu
@@ -34,7 +34,6 @@ jobs:
               tar -C build -czf "out/$name.tar.gz" "$name"
             fi
           done
-          (cd codex/.agents && zip -qr "../../out/zettel_${GITHUB_REF_NAME#v}_codex_skills.zip" skills)
           (cd out && sha256sum * > checksums.txt)
       - name: Publish
         env:

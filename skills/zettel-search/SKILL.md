@@ -5,7 +5,6 @@ description: >-
   user asks why something is the way it is, or what was done, decided or learned, and
   before saying that you don't know or that it isn't recorded. Also use when starting
   substantial work on a project you have no context for.
-targets: ["*"]
 ---
 
 # Zettel search

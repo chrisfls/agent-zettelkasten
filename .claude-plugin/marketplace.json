@@ -1,11 +1,8 @@
 {
   "name": "agent-zettelkasten",
-  "owner": { "name": "chrisfls" },
+  "description": "Git-synced Markdown Zettelkasten for coding agents",
+  "owner": { "name": "chrisfls", "url": "https://github.com/chrisfls" },
   "plugins": [
-    {
-      "name": "zettelkasten",
-      "source": "./plugin",
-      "description": "Record and recall work in a Git-synced Markdown Zettelkasten."
-    }
+    { "name": "zettelkasten", "description": "Git-synced Markdown Zettelkasten for coding agents", "version": "0.4.0", "source": "./" }
   ]
 }

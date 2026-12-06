@@ -1,13 +1,13 @@
 ---
 name: zettel-write
 description: >-
-  Record a note in the user's Zettelkasten, the memory shared by all their
-  agents. Use when you have fixed a bug, finished a task, found a cause or
-  learned something reusable, and whenever the user states a decision, reason or
-  constraint. The user expects this without asking: invoke it before your final
-  reply. Skip only trivial exchanges, such as quick factual questions and typo
-  fixes.
+  Record a note in the user's Zettelkasten, the memory shared by all their agents.
+  Use when you have fixed a bug, finished a task, found a cause or learned something
+  reusable, and whenever the user states a decision, reason or constraint. The user
+  expects this without asking: invoke it before your final reply. Skip only trivial
+  exchanges, such as quick factual questions and typo fixes.
 ---
+
 # Zettel write
 
 You decide what is worth a note. Most meaningful work is; small talk, trivial edits and facts already recorded are not.

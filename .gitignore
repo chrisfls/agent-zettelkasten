@@ -1,3 +1,8 @@
 /zettel
 /zettel.exe
 /dist/
+
+# rulesync-deploy writes the generated agent paths to .git/info/exclude. Its
+# **/DESIGN.md pattern also matches the OpenSpec design.md on case-insensitive
+# file systems, and .gitignore takes precedence over .git/info/exclude.
+!/openspec/**/design.md

@@ -1,0 +1,18 @@
+{
+  "name": "zettelkasten",
+  "description": "Git-synced Markdown Zettelkasten for coding agents",
+  "version": "0.4.0",
+  "author": { "name": "chrisfls", "url": "https://github.com/chrisfls" },
+  "homepage": "https://github.com/chrisfls/agent-zettelkasten",
+  "repository": "https://github.com/chrisfls/agent-zettelkasten",
+  "keywords": ["zettelkasten", "memory", "notes", "markdown", "git"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Zettelkasten",
+    "shortDescription": "Git-synced Markdown Zettelkasten for coding agents",
+    "longDescription": "Skills that tell the agent when to record notes with the zettel CLI and when to search them. Needs the zettel binary on PATH.",
+    "developerName": "chrisfls",
+    "category": "Productivity",
+    "websiteURL": "https://github.com/chrisfls/agent-zettelkasten"
+  }
+}

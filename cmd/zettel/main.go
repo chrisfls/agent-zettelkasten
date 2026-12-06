@@ -13,7 +13,7 @@ import (
 	"unicode/utf8"
 )
 
-// version matches plugin/.claude-plugin/plugin.json.
+// version matches every plugin manifest; see version_test.go.
 const version = "0.4.0"
 
 const usage = `usage: zettel <command>

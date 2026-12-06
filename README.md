@@ -1,6 +1,6 @@
 # Agent Zettelkasten
 
-A Git-synced Markdown Zettelkasten that coding agents write and read. `zettel` is the CLI; `plugin/` is a Claude Code plugin whose skills tell agents when to use it, and `codex/` holds the same skills for Codex. There are no hooks: the agent decides what to record.
+Git-synced Markdown Zettelkasten for coding agents. `zettel` is the CLI, and the plugin for Claude Code, Codex and Amp gives agents two skills in `skills/` that tell them when to use it. There are no hooks: the agent decides what to record.
 
 The archive is one Git repository of plain Markdown. Its top-level folders are projects. It opens as a vault in Obsidian, and Foam reads it too.
 
@@ -26,14 +26,20 @@ On another machine, clone that remote to the same place instead:
 git clone <url> ~/Documents/zettelkasten
 ```
 
-Install the Claude Code plugin:
+Install the plugin in your agent:
 
 ```sh
+# Claude Code
 claude plugin marketplace add chrisfls/agent-zettelkasten
 claude plugin install zettelkasten@agent-zettelkasten
-```
 
-For Codex, unpack `zettel_<version>_codex_skills.zip` from the release into `~/.agents/skills/`, or copy `codex/.agents/skills/*` from a checkout.
+# Codex
+codex plugin marketplace add chrisfls/agent-zettelkasten
+codex plugin add zettelkasten@agent-zettelkasten
+
+# Amp
+amp skill add chrisfls/agent-zettelkasten --global
+```
 
 The skills are `zettel-write`, which records notes, and `zettel-search`, which finds them. To move notes from older vaults, see [docs/migrating-vaults.md](docs/migrating-vaults.md).
 
@@ -193,10 +199,18 @@ Merges never stop for notes: zettels, topics and `project.toml` merge by union, 
 
 ## Develop
 
-Edit skills in `.rulesync/`, then run `mise run generate`, which writes `plugin/skills/` and `codex/`. `mise run check` runs everything. Keep the version in `cmd/zettel/main.go` and `plugin/.claude-plugin/plugin.json` the same. Pushing a tag `v<version>` builds the binaries and publishes a release.
+Changes start as [OpenSpec](https://github.com/Fission-AI/OpenSpec) changes in `openspec/changes/`. The rules and skills for agents working on this repository are in `.rulesync/` and `rulesync.jsonc`; deploy them to the agents on your machine with [rulesync-deploy](https://github.com/chrisfls/rulesync-deploy), which keeps the generated files out of Git:
+
+```sh
+mise install
+GITHUB_TOKEN=$(gh auth token) npx --yes rulesync-deploy
+mise run check      # vet, tests, plugin and spec validation
+```
+
+The plugin's skills are `skills/*/SKILL.md`, edited directly. Keep the version in `cmd/zettel/main.go` and the plugin manifests the same; a test checks it. Pushing a tag `v<version>` builds the binaries and publishes a release.
 
 If your mise config sets `enable_tools`, allow this repository's tools first:
 
 ```sh
-export MISE_ENABLE_TOOLS='go,node,npm:rulesync,npm:@fission-ai/openspec'
+export MISE_ENABLE_TOOLS='go,node,npm:@anthropic-ai/claude-code,npm:@fission-ai/openspec'
 ```

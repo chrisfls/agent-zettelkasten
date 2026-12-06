@@ -1,26 +1,22 @@
+# Tool versions for local work and CI. Run `mise install` to install them.
 [tools]
 go = "1.27.4"
 node = "24.23.0"
-"npm:rulesync" = "43.18.2"
+# The OpenSpec CLI that the openspec-* skills run. Bump it with the ref in rulesync.jsonc.
 "npm:@fission-ai/openspec" = "2.2.0"
+# The Claude Code CLI that `check` runs `claude plugin validate` with.
+"npm:@anthropic-ai/claude-code" = "2.1.310"
 
 [tasks.build]
 description = "Build the CLI into dist/"
 run = "go build -trimpath -o dist/ ./cmd/zettel"
 
-[tasks.generate]
-description = "Generate the Claude Code plugin and the Codex skills from .rulesync/"
-run = [
-  "rulesync generate --targets claudecode-plugin --features skills --output-roots ./plugin",
-  "rulesync generate --targets codexcli --features skills --output-roots ./codex",
-]
-
 [tasks.check]
-description = "Vet, test, regenerate the plugin and validate the specs"
+description = "Vet, test, validate the plugin and the specs"
+env = { OPENSPEC_NO_UPDATE_CHECK = "1" }
 run = [
   "go vet ./...",
   "go test ./...",
-  { task = "generate" },
-  "git diff --exit-code -- plugin/skills codex",
+  "claude plugin validate .",
   "openspec validate --all --strict",
 ]
