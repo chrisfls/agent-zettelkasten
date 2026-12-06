@@ -15,7 +15,7 @@ The plugin layout grew from one Claude Code plugin: `plugin/` and `codex/` are R
   - `rulesync.jsonc` pulls the OpenSpec skills at the ref matching mise's `openspec`, plus samber's Go skills, with `gitignoreDestination: gitexclude`.
   - Contributors run `npx --yes rulesync-deploy`; nothing generated is tracked.
 - `openspec/config.yaml` gets context and rules. `.gitignore` keeps `!/openspec/**/design.md`.
-- mise drops `npm:rulesync` and adds `npm:@anthropic-ai/claude-code` for `claude plugin validate`.
+- mise drops `npm:rulesync` and runs `claude plugin validate` through `npx`, since mise installs the npm package without its native binary.
 
 ## Impact
 

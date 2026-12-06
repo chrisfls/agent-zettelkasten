@@ -11,11 +11,11 @@
 - [x] 2.1 `rulesync.jsonc` with the OpenSpec (`v2.2.0`) and Go skill sources, features rules, skills and subagents, `gitignoreDestination: gitexclude`
 - [x] 2.2 `.rulesync/rules/overview.md` (root, all targets): OpenSpec workflow, git multistage, specs over docs, README scope
 - [x] 2.3 `openspec/config.yaml` context and rules; `.gitignore` `!/openspec/**/design.md`
-- [x] 2.4 mise: drop `npm:rulesync` and the `generate` task, add the Claude Code CLI, and have `check` run `claude plugin validate .`
+- [x] 2.4 mise: drop `npm:rulesync` and the `generate` task, have `check` run `claude plugin validate .` through `npx`
 - [x] 2.5 Run `npx --yes rulesync-deploy`, check `git ls-files -ci --exclude-standard` is empty, and commit `rulesync.lock`
 
 ## 3. Docs and verify
 
 - [x] 3.1 README: description, install for Claude Code, Codex and Amp, and a Contributing section with rulesync-deploy
 - [ ] 3.2 Install each plugin on this machine and confirm both skills load
-- [ ] 3.3 `mise run check` green on Windows and klap0-devuan
+- [x] 3.3 `mise run check` green on Windows and klap0-devuan

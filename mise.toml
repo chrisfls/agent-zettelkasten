@@ -4,8 +4,6 @@ go = "1.27.4"
 node = "24.23.0"
 # The OpenSpec CLI that the openspec-* skills run. Bump it with the ref in rulesync.jsonc.
 "npm:@fission-ai/openspec" = "2.2.0"
-# The Claude Code CLI that `check` runs `claude plugin validate` with.
-"npm:@anthropic-ai/claude-code" = "2.1.310"
 
 [tasks.build]
 description = "Build the CLI into dist/"
@@ -17,6 +15,6 @@ env = { OPENSPEC_NO_UPDATE_CHECK = "1" }
 run = [
   "go vet ./...",
   "go test ./...",
-  "claude plugin validate .",
+  "npx --yes @anthropic-ai/claude-code@2.1.310 plugin validate .",
   "openspec validate --all --strict",
 ]

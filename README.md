@@ -212,5 +212,5 @@ The plugin's skills are `skills/*/SKILL.md`, edited directly. Keep the version i
 If your mise config sets `enable_tools`, allow this repository's tools first:
 
 ```sh
-export MISE_ENABLE_TOOLS='go,node,npm:@anthropic-ai/claude-code,npm:@fission-ai/openspec'
+export MISE_ENABLE_TOOLS='go,node,npm:@fission-ai/openspec'
 ```
