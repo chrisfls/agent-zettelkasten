@@ -37,7 +37,7 @@ A conversion script writes one file per note at `<scope>/zettels/yyyy/yyyy-mm/yy
 ---
 title: <a short statement of the note's point>
 description: <a one-line summary>
-tags: [<one or more of decision, discovery, problem, question, idea, reference, progress>]
+tags: [<one or more of decision, problem, fact, procedure, ongoing, waiting, done, dropped; at most one of the last four>]
 metadata:
   source: <old vault and path>
 ---

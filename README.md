@@ -76,7 +76,7 @@ The inbox and every project have the same layout. Project names match `[a-z0-9][
 ---
 title: picom blur hides Steam's popup menus
 description: Steam's menus are override-redirect windows that picom blurred away; excluding them by class_g fixed it
-tags: [discovery, problem]
+tags: [problem, fact, done]
 repo: github.com/chrisfls/steam-twill@steam-theme
 metadata:
   ticket: 42
@@ -88,17 +88,20 @@ Body with [[20261203T155100123Z]], [[reporting]] and #steam.
 - **ID:** the file name, a UTC time to the millisecond. The folder is its UTC date.
 - **`title`:** a short statement of the note's point, never only its topic, such as `Keep master as the default branch in chrisfls repos` rather than `Branch naming`. One line; a warning over 80 characters.
 - **`description`:** a one-line summary with the cause, outcome or context the title leaves out. A warning over 200 characters.
-- **`tags`:** one or more from a fixed set, saying what kind of statement the note makes:
+- **`tags`:** one or more from a fixed set. Kinds say what the note states. A stage says where the work the note tracks stands, and a note holds at most one stage, alone or with kinds:
 
-  | Tag | Meaning |
-  |---|---|
-  | `decision` | a choice and its reason |
-  | `discovery` | a cause or behaviour found |
-  | `problem` | something broken or blocking |
-  | `question` | open, unanswered |
-  | `idea` | proposed, not decided |
-  | `reference` | facts to look up again: commands, setups |
-  | `progress` | where work stands: what is done, what is next |
+  | Tag | Family | Meaning |
+  |---|---|---|
+  | `decision` | kind | a choice made, by whom, and why |
+  | `problem` | kind | a failure and its symptom |
+  | `fact` | kind | what is true, found or stated, with its source |
+  | `procedure` | kind | ordered steps to run again |
+  | `ongoing` | stage | work underway, the next step is the agent's |
+  | `waiting` | stage | work that needs an answer, an approval or an unblock |
+  | `done` | stage | work finished |
+  | `dropped` | stage | work cancelled or superseded |
+
+  A fixed bug is `problem`, `fact` and `done`. To close work, edit the same note: replace its stage and add one outcome line.
 
 - **`repo`:** the repository and branch the note is about, written by `new`. It lets filing move inbox notes and `find --repo` search across projects.
 - **`metadata`:** any mapping you like, set with `new --meta key=value` (`.` nests, values are YAML) or by hand, and searched with `find --meta`. The CLI never changes it.

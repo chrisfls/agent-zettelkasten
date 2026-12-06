@@ -15,9 +15,9 @@
 
 ## 3. Docs and skills
 
-- [ ] 3.1 Change the tag table and the front matter example of `README.md`, the tag list at line 40 of `docs/migrating-vaults.md`, and the tag block, the example `--tag` line, the title table and the closing rule of `skills/zettel-write/SKILL.md` to the new set; verify `grep -rnwE 'discovery|question|idea|reference|progress' README.md docs skills` finds no old tag name.
-- [ ] 3.2 Add `--tag waiting` and `--tag ongoing` as the pending-work searches in `skills/zettel-search/SKILL.md`; verify the skill names both.
-- [ ] 3.3 Verify the `README.md` tag table and the `zettel --help` output list the same eight tags with the same meanings.
+- [x] 3.1 Change the tag table and the front matter example of `README.md`, the tag list at line 40 of `docs/migrating-vaults.md`, and the tag block, the example `--tag` line, the title table and the closing rule of `skills/zettel-write/SKILL.md` to the new set; verify `grep -rnwE 'discovery|question|idea|reference|progress' README.md docs skills` finds no old tag name.
+- [x] 3.2 Add `--tag waiting` and `--tag ongoing` as the pending-work searches in `skills/zettel-search/SKILL.md`; verify the skill names both.
+- [x] 3.3 Verify the `README.md` tag table and the `zettel --help` output list the same eight tags with the same meanings.
 
 ## 4. Retag `~/Desktop/repos/zettelkasten`
 

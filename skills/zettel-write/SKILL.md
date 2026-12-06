@@ -23,7 +23,7 @@ In Bash:
 ```sh
 zettel new --title "picom blur hides Steam's popup menus" \
   --description "Steam's menus are override-redirect windows; excluding them by class_g fixed it" \
-  --tag problem --tag discovery <<'NOTE'
+  --tag problem --tag fact --tag done <<'NOTE'
 What happened or what is true, why, and the outcome. See [[20261203T155100123Z]]. #picom
 NOTE
 ```
@@ -43,20 +43,29 @@ The command prints the note's path, then the project it went to and why, then an
 | Tag | Weak title | Good title |
 |---|---|---|
 | decision | Branch naming | Keep `master` as the default branch in chrisfls repos |
-| discovery | picom notes | picom blur hides Steam's popup menus |
+| fact | picom notes | picom blur hides Steam's popup menus |
 | problem | Steam icons | Steam Twill icons vanish after a Steam client update |
-| question | Worktrees | Should a note record which worktree it came from? |
-| progress | Session notes | Steam Twill sidebar done; panel theming next |
+| procedure | Steam cache | Clear Steam's icon cache after a client update |
+| waiting | Worktrees | Should a note record which worktree it came from? |
+| ongoing | Session notes | Steam Twill sidebar done; panel theming next |
 
 ## Tags, hashtags, links and metadata
 
 ```
-Tag (--tag, required, fixed set) says what kind of statement the note makes:
-  decision   a choice and its reason        discovery  a cause or behaviour found
-  problem    something broken or blocking   question   open, unanswered
-  idea       proposed, not decided          reference  facts to look up again: commands, setups
-  progress   where work stands: what is done, what is next
-  A fixed bug is problem + discovery. Finished work with nothing learned is progress.
+Tag (--tag, required, fixed set). A kind says what the note states. A stage says where
+the work it tracks stands. A note holds one or more kinds and at most one stage; a stage alone is valid.
+  Kinds:
+    decision   a choice made, by whom, and why   problem    a failure and its symptom
+    fact       what is true, found or stated,    procedure  ordered steps to run again
+               with its source
+  Stages:
+    ongoing    work underway, the next step is   waiting    work that needs an answer, an approval
+               the agent's                                  or an unblock: name what it waits on
+    done       work finished                     dropped    work cancelled or superseded
+  A fixed bug is problem + fact + done.
+  Close work by editing the same note: replace its stage tag, add one outcome line, and run
+  `zettel sync`. Write a linked note only when the answer is itself a decision or a fact, and
+  add the link to the old note in the same turn.
 Hashtag (#word in the body) says what the note is about: a subject you would search by.
   Reuse the hashtags `zettel where` lists. Pass the set's names with --tag, not as hashtags.
 Wikilink points at one specific note or topic: [[<id>]] or [[topic-name]].
