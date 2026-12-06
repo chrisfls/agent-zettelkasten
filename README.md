@@ -1,6 +1,6 @@
 # Agent Zettelkasten
 
-Git-synced Markdown Zettelkasten for coding agents. `zettel` is the CLI, and the plugin for Claude Code, Codex and Amp gives agents two skills in `skills/` that tell them when to use it. There are no hooks: the agent decides what to record.
+Git-synced Markdown Zettelkasten for coding agents. `zettel` is the CLI, and the plugin for Claude Code, Codex and Amp gives agents two skills in `skills/` that tell them when to use it. The agent decides what to record. The only hook is the Amp plugin's setup when an orb thread starts.
 
 The archive is one Git repository of plain Markdown. Its top-level folders are projects. It opens as a vault in Obsidian, and Foam reads it too.
 
@@ -37,12 +37,41 @@ claude plugin install zettelkasten@agent-zettelkasten
 # Codex
 codex plugin marketplace add chrisfls/agent-zettelkasten
 codex plugin add zettelkasten@agent-zettelkasten
-
-# Amp
-amp skill add chrisfls/agent-zettelkasten --global
 ```
 
+For Amp, see [Amp](#amp).
+
 The skills are `zettel-write`, which records notes, and `zettel-search`, which finds them. To move notes from older vaults, see [docs/migrating-vaults.md](docs/migrating-vaults.md).
+
+## Amp
+
+Amp loads `zettel-write` and `zettel-search` from your Amp User Skills repository wherever it runs. The maintainer publishes them there with `mise run publish-amp`, as [Develop](#develop) describes.
+
+On your computer and on an Amp runner, which runs threads on your own machine, set up `zettel` and `ZETTEL_HOME` as in [Set up](#set-up). For a runner started by launchd, set `ZETTEL_HOME` in the launch agent's `EnvironmentVariables`.
+
+An Amp orb is a remote machine that can disappear at any time, so GitHub keeps its only lasting copy of a note. The Amp plugin `zettelkasten`, in your Amp User Plugins repository, sets up each orb when a thread starts. It does nothing outside orbs. In an orb, it does these steps:
+
+1. Download `zettel` from this repository's release with `gh`, and check it against `checksums.txt`.
+2. Write a `zettel` wrapper to `~/.local/bin`.
+3. Clone the archive, or check that its `origin` is `ZETTEL_REMOTE_URL`.
+4. Push commits that a resumed orb left unpushed.
+
+A failure shows as an Amp notification. The wrapper sets these defaults. A value from your Amp environment variables replaces a default:
+
+| Variable | Orb default |
+|---|---|
+| `ZETTEL_HOME` | `~/zettelkasten` |
+| `ZETTEL_REMOTE_URL` | `https://github.com/chrisfls/zettelkasten.git` |
+| `ZETTEL_REQUIRE_PUSH` | `1`, so a write that does not reach GitHub exits with an error |
+| `ZETTEL_SUMMARIZER` | `amp -x -m low` |
+
+To use another archive, set `ZETTEL_REMOTE_URL` in your Amp environment variables.
+
+An orb reaches GitHub through your Amp GitHub connection, not through a token. Set it up once:
+
+1. Open <https://ampcode.com/settings/integrations> and connect GitHub.
+2. Install the Amp GitHub app on the account that owns the archive and `agent-zettelkasten`.
+3. Give the app access to both repositories.
 
 ## Who owns what
 
@@ -214,6 +243,12 @@ mise run check      # vet, tests, plugin and spec validation
 ```
 
 The plugin's skills are `skills/*/SKILL.md`, edited directly. Keep the version in `cmd/zettel/main.go` and the plugin manifests the same; a test checks it. Pushing a tag `v<version>` builds the binaries and publishes a release.
+
+After a release, publish the skills and the Amp plugin to your Amp User Skills and User Plugins repositories. The task needs `amp login`. It changes only `zettel-write/` and `zettel-search/` in User Skills and `zettelkasten/` in User Plugins, and never force-pushes:
+
+```sh
+mise run publish-amp
+```
 
 If your mise config sets `enable_tools`, allow this repository's tools first:
 

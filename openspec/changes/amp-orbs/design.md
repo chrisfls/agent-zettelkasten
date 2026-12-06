@@ -14,7 +14,8 @@ See proposal.md for the motivation. These facts shape the approach:
   - `git`, `tar`, `sha256sum`, `curl` and `bun` are installed. `zettel` and `claude` are not.
   - Git and `gh` get GitHub credentials from Amp (`amp git-credential-helper`), which hands out a short-lived token for the user's GitHub connection. Chris's Amp account has no GitHub connection yet, so `git ls-remote`, `git clone` and `git push --dry-run` of `chrisfls/zettelkasten` fail, and `gh release view` of `chrisfls/agent-zettelkasten` says the release is not found. `GH_TOKEN` and `GITHUB_TOKEN` are not set.
   - `echo <prompt> | amp -x -m low` prints the reply.
-- The Amp User Skills repository does not exist yet (`amp clone user-skills` says so). The User Plugins repository exists and is empty. A User Skill sits at the repository root as `<name>/SKILL.md`.
+- Neither the Amp User Skills nor the User Plugins repository exists yet. `amp skill repositories --json` and `amp plugins repositories --json` print each one's `cloneURL`, `https://ampcode.com/git/@<user id>/-/skills` or `.../-/plugins`, and `exists`. A push to that URL creates the repository. Amp-hosted repositories use `main` (`git ls-remote --symref` of the workspace plugins repository). A User Skill sits at the repository root as `<name>/SKILL.md`, and a directory plugin as `<name>/index.ts`.
+- `amp clone` adds Amp's credential helper to the global Git config unless it gets `--no-git-setup`. The Mac's global Git config has no credential helper.
 - On the Mac, Amp uses the first skill with a given name, and the Claude Code plugin cache comes before the User Skills repository. The Mac keeps reading the cache copy, which is the same version.
 - `initArchive(dir, remote)` in `cmd/zettel/git.go` already clones a remote into a missing or empty folder and sets `master` for an empty remote. Today only tests pass a remote.
 
@@ -80,10 +81,10 @@ The wrapper's default `ZETTEL_SUMMARIZER` is `amp -x` with the cheapest mode, fo
 
 The task is a `bash` script in `scripts/publish-amp.sh`, run by hand on the Mac after a release. It is not part of `check` or CI, so it does not need to run on Windows.
 
-1. Clone each repository with `amp clone` into a temporary folder. When the User Skills repository does not exist yet, start an empty repository with `origin` at its URL.
+1. Read each repository's URL from `amp <skill|plugins> repositories --json`, start a Git repository in a temporary folder with `origin` at that URL and `credential.helper` set to `!amp git-credential-helper` in that repository only, and fetch `main` when the repository exists. The global Git config does not change. `AMP_USER_SKILLS_URL` and `AMP_USER_PLUGINS_URL` replace the URLs for tests.
 2. Copy `skills/zettel-write` and `skills/zettel-search` to the repository root of User Skills, and `amp/zettelkasten` to `zettelkasten/` in User Plugins, deleting files in those folders that the source no longer has.
 3. Stage only those paths. Stop if any other path is staged or changed.
-4. Commit `zettelkasten v<VERSION>` when anything changed, and run `git push` without `--force`. A rejected push stops the task.
+4. Commit `zettelkasten v<VERSION>` when anything changed, and push to `main` without `--force`. A rejected push stops the task.
 
 A GitHub Actions job was the alternative. It would need an Amp credential in the repository's secrets for a step that runs once per release.
 

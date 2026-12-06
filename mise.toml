@@ -18,3 +18,7 @@ run = [
   "npx --yes @anthropic-ai/claude-code@2.1.310 plugin validate .",
   "openspec validate --all --strict",
 ]
+
+[tasks.publish-amp]
+description = "Publish the skills and the Amp plugin to the Amp User Skills and User Plugins repositories"
+run = "scripts/publish-amp.sh"
