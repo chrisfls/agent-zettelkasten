@@ -17,5 +17,5 @@
 ## 3. Docs and verify
 
 - [x] 3.1 README: description, install for Claude Code, Codex and Amp, and a Contributing section with rulesync-deploy
-- [ ] 3.2 Install each plugin on this machine and confirm both skills load
+- [x] 3.2 Install the Claude Code and Codex plugins on this machine and confirm both skills load (Amp is not installed here; untested)
 - [x] 3.3 `mise run check` green on Windows and klap0-devuan
