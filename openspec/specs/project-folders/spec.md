@@ -1,7 +1,7 @@
 # project-folders Specification
 
 ## Purpose
-TBD - created by archiving change project-folders. Update Purpose after archive.
+How the archive is split into project folders: how a folder or repository resolves to a scope, how entries in `project.toml` map repositories to projects, and how inbox notes are filed.
 
 ## Requirements
 

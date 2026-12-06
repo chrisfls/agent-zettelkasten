@@ -126,38 +126,11 @@ The Markdown of notes, topics and summaries, including hashtags and wikilinks, a
 - **THEN** `zettel sync` leaves the link unchanged and reports nothing
 
 ### Requirement: Front matter tags
-Front matter `tags` on a zettel SHALL hold one or more values from the fixed, unconfigurable tag set below, each with the built-in one-line meaning. The kinds say what the note states. The stages say where the work the note tracks stands. A zettel SHALL hold at most one stage and MAY hold a stage with no kind. Summaries SHALL have none, and topics' front matter is free. `new` SHALL require `--tag` and reject other values and a second stage; `sync` SHALL warn and `check` SHALL report a zettel without front matter tags, with others, or with two stages. The names `discovery`, `reference`, `question`, `idea` and `progress` SHALL be outside the set, with no alias. Hashtags MUST NOT count as front matter tags.
-
-| Family | Tag | Meaning |
-|---|---|---|
-| kind | `decision` | a choice made, by whom, and why |
-| kind | `problem` | a failure and its symptom |
-| kind | `fact` | what is true, found or stated, with its source |
-| kind | `procedure` | ordered steps to run again |
-| stage | `ongoing` | work underway, the next step is the agent's |
-| stage | `waiting` | work that needs an answer, an approval or an unblock |
-| stage | `done` | work finished |
-| stage | `dropped` | work cancelled or superseded |
+Front matter `tags` on a zettel SHALL hold one or more values from the fixed, unconfigurable tag set of the requirements Kind tags and Stage tags. Summaries SHALL have none, and topics' front matter is free. `new` SHALL require `--tag` and reject other values; `sync` SHALL warn and `check` SHALL report a zettel without front matter tags, with others, or with two stages. Hashtags MUST NOT count as front matter tags.
 
 #### Scenario: Tagged note
 - **WHEN** an agent runs `zettel new` with `--tag problem --tag decision`
 - **THEN** the front matter holds `tags: [decision, problem]`
-
-#### Scenario: Kinds and a stage
-- **WHEN** an agent runs `zettel new` with `--tag done --tag fact --tag problem`
-- **THEN** the front matter holds `tags: [problem, fact, done]`
-
-#### Scenario: Stage alone
-- **WHEN** an agent runs `zettel new` with `--tag waiting`
-- **THEN** the front matter holds `tags: [waiting]`
-
-#### Scenario: Two stages
-- **WHEN** an agent runs `zettel new` with `--tag ongoing --tag done`
-- **THEN** no note is written, the command exits nonzero, lists the set and says a note holds one stage
-
-#### Scenario: Two stages in a changed zettel
-- **WHEN** a changed zettel has `tags: [problem, waiting, done]`
-- **THEN** `zettel sync` keeps both values and warns, and `zettel check` reports it
 
 #### Scenario: Retired name
 - **WHEN** an agent runs `zettel new` with `--tag question`
@@ -190,6 +163,32 @@ Front matter `tags` on a zettel SHALL hold one or more values from the fixed, un
 #### Scenario: Topic tags
 - **WHEN** a topic file has `tags: [draft, steam]` in its front matter
 - **THEN** nothing is reported
+
+### Requirement: Kind tags
+The kinds SHALL say what a note states, each with a built-in one-line meaning: `decision`, a choice made, by whom, and why; `problem`, a failure and its symptom; `fact`, what is true, found or stated, with its source; `procedure`, ordered steps to run again.
+
+#### Scenario: Kinds in the help
+- **WHEN** an agent runs `zettel --help`
+- **THEN** it lists `decision`, `problem`, `fact` and `procedure` with these meanings
+
+### Requirement: Stage tags
+The stages say where the work a note tracks stands, each with a built-in one-line meaning: `ongoing`, work underway, the next step is the agent's; `waiting`, work that needs an answer, an approval or an unblock; `done`, work finished; `dropped`, work cancelled or superseded. A zettel SHALL hold at most one stage and MAY hold a stage with no kind. The names `discovery`, `reference`, `question`, `idea` and `progress` SHALL be outside the tag set, with no alias.
+
+#### Scenario: Kinds and a stage
+- **WHEN** an agent runs `zettel new` with `--tag done --tag fact --tag problem`
+- **THEN** the front matter holds `tags: [problem, fact, done]`
+
+#### Scenario: Stage alone
+- **WHEN** an agent runs `zettel new` with `--tag waiting`
+- **THEN** the front matter holds `tags: [waiting]`
+
+#### Scenario: Two stages
+- **WHEN** an agent runs `zettel new` with `--tag ongoing --tag done`
+- **THEN** no note is written, the command exits nonzero, lists the set and says a note holds one stage
+
+#### Scenario: Two stages in a changed zettel
+- **WHEN** a changed zettel has `tags: [problem, waiting, done]`
+- **THEN** `zettel sync` keeps both values and warns, and `zettel check` reports it
 
 #### Scenario: Open work by stage
 - **WHEN** an agent runs `zettel find --tag waiting`

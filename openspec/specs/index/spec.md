@@ -1,7 +1,7 @@
 # index Specification
 
 ## Purpose
-TBD - created by archiving change project-folders. Update Purpose after archive.
+The disposable SQLite index in `.git/zettel/` that `find`, `where` and `check` read: built from the Markdown files, with text and meaning search, and rebuilt when deleted. The files stay the only source of truth.
 
 ## Requirements
 
