@@ -36,7 +36,7 @@ The CLI SHALL keep both sides of note, topic and `project.toml` conflicts, take 
 - **THEN** the merge is aborted, local commits remain and the file is reported
 
 #### Scenario: Project summary conflict
-- **WHEN** `desktop/summaries/daily/2026/12/2026-12-03.md` conflicts
+- **WHEN** `desktop/summaries/daily/2026/2026-12/2026-12-03.md` conflicts
 - **THEN** the upstream side is kept and the sync continues
 
 ### Requirement: Implicit Git setup

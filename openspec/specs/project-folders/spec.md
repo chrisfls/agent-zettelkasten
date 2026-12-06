@@ -10,7 +10,7 @@ Each top-level archive folder whose name does not start with `.` SHALL be a scop
 
 #### Scenario: Note in a project
 - **WHEN** an agent creates a note while the current directory resolves to project `desktop`
-- **THEN** the note is written under `desktop/zettels/<yyyy>/<mm>/<dd>/`
+- **THEN** the note is written under `desktop/zettels/<yyyy>/<yyyy-mm>/<yyyy-mm-dd>/`
 
 #### Scenario: Project renamed
 - **WHEN** the user renames a project folder and syncs

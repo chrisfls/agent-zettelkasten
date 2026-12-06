@@ -41,7 +41,7 @@ Each summary SHALL end with a `#### Zettels`, `#### Days` or `#### Months` secti
 
 #### Scenario: Month lists its days
 - **WHEN** `desktop/2026-11` is written
-- **THEN** its `#### Days` list links `[[desktop/summaries/daily/2026/11/2026-11-30]]` and the other days by full path
+- **THEN** its `#### Days` list links `[[desktop/summaries/daily/2026/2026-11/2026-11-30]]` and the other days by full path
 
 #### Scenario: Line endings differ
 - **WHEN** a child is checked out with CRLF instead of LF

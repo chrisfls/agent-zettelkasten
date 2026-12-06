@@ -19,7 +19,7 @@ The note format, where notes are stored, and the commands that create, list, loc
 
 #### Scenario: Evening in a timezone behind UTC
 - **WHEN** a note is created at 22:00 on December 3 at UTC-3
-- **THEN** it is stored under `2026/12/04`
+- **THEN** it is stored under `2026/2026-12/2026-12-04`
 
 ### Requirement: Local-time queries
 `zettel find` SHALL read `--date` as a local day, month or year, or an inclusive range of them with either end open, and match every date without it. It SHALL print the archive folder once, then each matching zettel's path from the archive root, local time and title, with its description below, from the resolved scope, or from every scope with `--all` or, saying so, when the directory resolves to no project.
@@ -30,7 +30,7 @@ The note format, where notes are stored, and the commands that create, list, loc
 
 #### Scenario: Local day spans two UTC days
 - **WHEN** a user at UTC-3 runs `zettel find --date 2026-12-03`
-- **THEN** the result includes the note stored under `2026/12/04` at 01:00 UTC and excludes notes before 03:00 UTC on December 3
+- **THEN** the result includes the note stored under `2026/2026-12/2026-12-04` at 01:00 UTC and excludes notes before 03:00 UTC on December 3
 
 #### Scenario: Outside any project
 - **WHEN** an agent runs `zettel find` in a folder that is in no repository or project
@@ -77,7 +77,7 @@ The CLI SHALL accept direct edits to, hand-written notes in, and moves of notes 
 - **THEN** the command names the file
 
 ### Requirement: Note format
-A note SHALL be `zettels/<yyyy>/<mm>/<dd>/<id>.md` in a scope, its ID its UTC time to the millisecond as `yyyymmddThhmmssSSSZ`, and SHALL start with YAML front matter whose keys are `title`, `description`, `tags`, `repo` and `metadata`, in that order, then Obsidian's `aliases` and `cssclasses` and the `keys` listed in `zettel.toml`, kept as written, then a blank line and the body. `sync` SHALL warn and `check` SHALL report any other top-level key, and the CLI MUST NOT move it.
+A note SHALL be `zettels/<yyyy>/<yyyy-mm>/<yyyy-mm-dd>/<id>.md` in a scope, its ID its UTC time to the millisecond as `yyyymmddThhmmssSSSZ`, and SHALL start with YAML front matter whose keys are `title`, `description`, `tags`, `repo` and `metadata`, in that order, then Obsidian's `aliases` and `cssclasses` and the `keys` listed in `zettel.toml`, kept as written, then a blank line and the body. `sync` SHALL warn and `check` SHALL report any other top-level key, and the CLI MUST NOT move it.
 
 #### Scenario: Old header form
 - **WHEN** a changed note starts with `summary: <text>` and a `---` line and its body ends with `#decision #checkpoint #correction`
@@ -291,7 +291,7 @@ Links the CLI writes SHALL be a bare name when it is unique in the archive, othe
 
 #### Scenario: Month lists its days by path
 - **WHEN** `zettel summarize` writes the `desktop/2026-12` summary and `2026-12-03` also has an `inbox` summary
-- **THEN** the summary links that day as `[[desktop/summaries/daily/2026/12/2026-12-03]]`
+- **THEN** the summary links that day as `[[desktop/summaries/daily/2026/2026-12/2026-12-03]]`
 
 ### Requirement: Link titles
 `zettel sync`, which `new` and `summarize` run, SHALL set the text of every wikilink to a zettel, in any note, summary or topic, to its `title`, as `[[<target>|<title>]]`, adding ` > <heading>` for a heading link. It SHALL replace other text, drop `[`, `]`, `|` and backticks from the title, write `\|` in table cells, and leave alone embeds, links within a note, links to other files or missing IDs, and links to zettels without a title. `zettel check` MUST NOT report link text.
@@ -321,7 +321,7 @@ Links the CLI writes SHALL be a bare name when it is unique in the archive, othe
 - **THEN** `zettel sync` writes `[[20261203T155100123Z\|picom blur hides Steam's popup menus]]`, so the cell stays whole
 
 #### Scenario: Links left alone
-- **WHEN** a note has `![[20261203T155100123Z]]`, `[[#Cause]]`, `[[desktop/topics/reporting]]`, `[[desktop/summaries/daily/2026/12/2026-12-03]]` and a link to an ID that no note has
+- **WHEN** a note has `![[20261203T155100123Z]]`, `[[#Cause]]`, `[[desktop/topics/reporting]]`, `[[desktop/summaries/daily/2026/2026-12/2026-12-03]]` and a link to an ID that no note has
 - **THEN** `zettel sync` leaves all five unchanged
 
 ### Requirement: Lint rules
