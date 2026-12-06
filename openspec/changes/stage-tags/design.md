@@ -43,7 +43,7 @@ The set was chosen by research on `~/Desktop/repos/zettelkasten` (1253 notes at 
 | `progress` | one stage signal in title or description (done, waiting, ongoing or dropped words) | that stage in its place |
 | any of the above | none of the rows applies, two signals, an imperative `reference` title without steps, a `question` or `idea` that a later note links to, a `progress` note without a signal, or a `decision` that describes a proposal | judgment list |
 
-The research counts, to be replaced by the dry run: about 1050 notes retag by rule, about 300 need judgment (the lifecycle estimate of 281 and the kind estimate of 25, which overlap). A note with `problem` and no stage is left without one.
+The dry run on 2026-12-06 measured 1253 notes: 487 retag by rule, 354 need judgment (220 `progress` notes without a stage word, 61 with "fix" in the title and no `problem`, 65 `question` or `idea` notes that a later note links to, and 8 others), and 412 keep their tags. The research estimate of about 1050 and about 300 counted notes with no old tag as rule-based. A note with `problem` and no stage is left without one.
 
 Agents retag the judgment list in batches, each from the note's content, in a session of the archive's workspace. Each batch is one commit, and the user reads a sample of the batches before the change is archived. Alternative: leave the judgment notes with their old tags. Rejected because `check` would report them until they change.
 
