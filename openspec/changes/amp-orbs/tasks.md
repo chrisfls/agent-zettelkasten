@@ -30,9 +30,9 @@ Every test uses a temporary archive and a local bare repository, never `~/Deskto
 
 - [x] 5.1 With Chris's go-ahead, tag `v0.5.0` and push the tag, after bumping the version in `cmd/zettel/main.go`, the three plugin manifests and the Amp plugin. Verify: the release workflow passes and the release lists the six archives and `checksums.txt`
 - [x] 5.2 With Chris's go-ahead, run `mise run publish-amp`. Verify: `git log -1 --stat` in each Amp repository shows one commit that touches only the owned paths
-- [ ] 5.3 Run `amp -ox --plugin-ready-timeout 60 "run zettel where and print its output"`. Verify: the thread shows the archive with Chris's projects, and the plugin's log shows `session.start` finished before the first tool call
-- [ ] 5.4 In an orb thread, list the skills, and write a test note with a neutral title. Verify: both skills are listed, the note is on GitHub, and a second write deletes it and pushes the deletion
-- [ ] 5.5 In an orb with one summary due in a temporary archive with its own bare repository, run `zettel summarize` with the plugin's `ZETTEL_SUMMARIZER`. Verify: one summary is written and nothing is due afterwards
+- [x] 5.3 Run `amp -ox --plugin-ready-timeout 60 "run zettel where and print its output"`. Verify: the thread shows the archive with Chris's projects, and the plugin's log shows `session.start` finished before the first tool call
+- [x] 5.4 In an orb thread, list the skills, and write a test note with a neutral title. Verify: both skills are listed, the note is on GitHub, and a second write deletes it and pushes the deletion
+- [x] 5.5 In an orb with one summary due in a temporary archive with its own bare repository, run `zettel summarize` with the plugin's `ZETTEL_SUMMARIZER`. Verify: one summary is written and nothing is due afterwards
 
 ## Workflow follow-up
 
