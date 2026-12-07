@@ -73,7 +73,7 @@ func TestScopesKeepTheirOwnNotesAndSummaries(t *testing.T) {
 		t.Fatalf("summarize = %d, %v", n, err)
 	}
 	for _, scope := range []string{"inbox", "desktop"} {
-		if got := read(t, a, scope+"/summaries/daily/2026/2026-11/2026-11-30.md"); strings.Count(got, "- [[") != 1 {
+		if got := read(t, a, scope+"/summaries/daily/2026/2026-11/"+scope+"-2026-11-30.md"); strings.Count(got, "- [[") != 1 {
 			t.Errorf("%s summary lists other scopes' notes:\n%s", scope, got)
 		}
 	}

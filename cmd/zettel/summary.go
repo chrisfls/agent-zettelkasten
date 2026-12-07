@@ -76,19 +76,40 @@ func blobHash(data []byte) string {
 	return hex.EncodeToString(h.Sum(nil))[:12]
 }
 
+// summaryName is a summary's file name without `.md`: the scope's name and
+// the period, so that every summary name is unique in the archive.
+func (s scope) summaryName(p period) string { return s.name + "-" + p.key() }
+
 func (s scope) summaryPath(p period) string {
 	base := filepath.Join(s.dir, "summaries", levels[p.level].name)
+	name := s.summaryName(p) + ".md"
 	switch p.level {
 	case daily:
-		return filepath.Join(base, p.start.Format("2006"), p.start.Format("2006-01"), p.key()+".md")
+		return filepath.Join(base, p.start.Format("2006"), p.start.Format("2006-01"), name)
 	case monthly:
-		return filepath.Join(base, p.start.Format("2006"), p.key()+".md")
+		return filepath.Join(base, p.start.Format("2006"), name)
 	}
-	return filepath.Join(base, p.key()+".md")
+	return filepath.Join(base, name)
+}
+
+// summaryTime reads the period of a summary file name at a level:
+// `<scope>-<key>.md`, or the `<key>.md` of 0.6.0, which sync renames.
+func (s scope) summaryTime(level int, name string) (time.Time, bool) {
+	base, ok := strings.CutSuffix(name, ".md")
+	if !ok {
+		return time.Time{}, false
+	}
+	if key, ok := strings.CutPrefix(base, s.name+"-"); ok {
+		if t, err := time.Parse(levels[level].key, key); err == nil {
+			return t, true
+		}
+	}
+	t, err := time.Parse(levels[level].key, base)
+	return t, err == nil
 }
 
 // children reads the inputs of a period, sorted by link: notes by ID, and
-// summaries by their path from the root, since days repeat across scopes.
+// summaries by name.
 func (s scope) children(p period) ([]child, error) {
 	var dir string
 	var match func(name string) (string, bool)
@@ -104,9 +125,8 @@ func (s scope) children(p period) ([]child, error) {
 		sub := period{p.level - 1, p.start}
 		dir = filepath.Dir(s.summaryPath(sub))
 		match = func(name string) (string, bool) {
-			key, ok := strings.CutSuffix(name, ".md")
-			t, err := time.Parse(levels[p.level-1].key, key)
-			return strings.TrimSuffix(s.archive.rel(filepath.Join(dir, name)), ".md"), ok && err == nil && !t.Before(p.start) && t.Before(p.end())
+			t, ok := s.summaryTime(p.level-1, name)
+			return strings.TrimSuffix(name, ".md"), ok && !t.Before(p.start) && t.Before(p.end())
 		}
 	}
 	entries, err := os.ReadDir(dir)
@@ -134,6 +154,12 @@ func (s scope) children(p period) ([]child, error) {
 	return out, nil
 }
 
+// listedAs reports whether a child list line names this child at its
+// current hash, by name or, as written when the name is not unique, by path.
+func (c child) listedAs(r ref, a archive) bool {
+	return r.hash == c.hash && (r.link == c.link || r.link == strings.TrimSuffix(a.rel(c.path), ".md"))
+}
+
 // refLine is a child list line; the link text, a note's title, is not compared.
 var refLine = regexp.MustCompile("^- \\[\\[([^\\]|]+)(?:\\|[^\\]]*)?\\]\\] `([0-9a-f]{12})`$")
 
@@ -159,31 +185,29 @@ func readRefs(path, heading string) (refs []ref, ok bool) {
 
 // periods lists every period of a level that has children or a summary.
 func (s scope) periods(level int) ([]period, error) {
-	var patterns []string
-	var layouts []string
+	// A folder named by the period holds its children; a file is its summary.
+	var folders, files string
 	switch level {
 	case daily:
-		patterns = []string{"zettels/*/*/*", "summaries/daily/*/*/*.md"}
-		layouts = []string{"2006-01-02", "2006-01-02.md"}
+		folders, files = "zettels/*/*/*", "summaries/daily/*/*/*.md"
 	case monthly:
-		patterns = []string{"summaries/daily/*/*", "summaries/monthly/*/*.md"}
-		layouts = []string{"2006-01", "2006-01.md"}
+		folders, files = "summaries/daily/*/*", "summaries/monthly/*/*.md"
 	case yearly:
-		patterns = []string{"summaries/monthly/*", "summaries/yearly/*.md"}
-		layouts = []string{"2006", "2006.md"}
+		folders, files = "summaries/monthly/*", "summaries/yearly/*.md"
 	}
 	seen := map[time.Time]bool{}
-	for i, pattern := range patterns {
+	for _, pattern := range []string{folders, files} {
 		matches, err := filepath.Glob(filepath.Join(s.dir, filepath.FromSlash(pattern)))
 		if err != nil {
 			return nil, err
 		}
 		for _, m := range matches {
-			rel, _ := filepath.Rel(s.dir, m)
-			parts := strings.Split(filepath.ToSlash(rel), "/")
-			n := strings.Count(layouts[i], "/") + 1
-			name := strings.Join(parts[len(parts)-n:], "/")
-			if t, err := time.Parse(layouts[i], name); err == nil {
+			name := filepath.Base(m)
+			if pattern == files {
+				if t, ok := s.summaryTime(level, name); ok {
+					seen[t] = true
+				}
+			} else if t, err := time.Parse(levels[level].key, name); err == nil {
 				seen[t] = true
 			}
 		}
@@ -215,7 +239,7 @@ func (s scope) stale(p period, now time.Time) (bool, []child, error) {
 		return true, children, nil
 	}
 	for i, c := range children {
-		if refs[i] != c.ref {
+		if !c.listedAs(refs[i], s.archive) {
 			return true, children, nil
 		}
 	}
@@ -318,6 +342,11 @@ func (s scope) writeSummary(p period, children []child, ix *index, run func(stri
 	var b strings.Builder
 	b.WriteString("\n" + body + "\n\n" + levels[p.level].heading + "\n\n")
 	for _, c := range children {
+		if p.level > daily && ix != nil {
+			if c.link, err = ix.portableLink(s.archive.rel(c.path)); err != nil {
+				return err
+			}
+		}
 		if text := cleanTitle(c.title); text != "" && p.level == daily {
 			fmt.Fprintf(&b, "- [[%s|%s]] `%s`\n", c.link, text, c.hash)
 		} else {

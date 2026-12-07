@@ -89,17 +89,20 @@ func (ix *index) bySuffix(suffix string) ([]target, error) {
 
 // portableLink is the link target the CLI writes for a file: its bare name
 // when that is unique in the archive, else its full path from the root,
-// both without `.md`, which both editors resolve alike.
+// both without `.md`, which both editors resolve alike. A file written
+// since the index was built counts as unique when no other file has its name.
 func (ix *index) portableLink(rel string) (string, error) {
 	name := markdownName(path.Base(rel))
 	found, err := ix.bySuffix(strings.ToLower(name))
 	if err != nil {
 		return "", err
 	}
-	if len(found) == 1 && found[0].path == rel {
-		return name, nil
+	for _, f := range found {
+		if f.path != rel {
+			return markdownName(rel), nil
+		}
 	}
-	return markdownName(rel), nil
+	return name, nil
 }
 
 // linkProblems lists what the `links` lint rule reports in one file: links

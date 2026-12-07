@@ -73,7 +73,7 @@ func TestSummaryLevels(t *testing.T) {
 	if n, err := summarizeWith(t, a, now, f); err != nil || n != 3 {
 		t.Fatalf("wrote %d, %v", n, err)
 	}
-	daily := read(t, a, "inbox/summaries/daily/2026/2026-11/2026-11-30.md")
+	daily := read(t, a, "inbox/summaries/daily/2026/2026-11/inbox-2026-11-30.md")
 	if !strings.HasPrefix(daily, "---\ntitle: Things happened\ndescription: A day of things\n---\n\n- Did [[x]].\n\n#### Zettels\n\n- [[20261130T100000000Z|First]] `") ||
 		strings.Contains(daily, "[[made]]") || strings.Count(daily, "\n- [[") != 2 {
 		t.Errorf("daily summary:\n%s", daily)
@@ -81,8 +81,8 @@ func TestSummaryLevels(t *testing.T) {
 	if !strings.Contains(f.calls[0], "=== [[20261130T110000000Z]]\ntitle: Second\ndescription: Second\n\n---\ntitle: Second\ndescription: Second\ntags: [ongoing]\n---") {
 		t.Errorf("prompt:\n%s", f.calls[0])
 	}
-	monthly := read(t, a, "inbox/summaries/monthly/2026/2026-11.md")
-	if !strings.Contains(monthly, "#### Days\n\n- [[inbox/summaries/daily/2026/2026-11/2026-11-30]] `"+blobHash([]byte(daily))+"`\n") {
+	monthly := read(t, a, "inbox/summaries/monthly/2026/inbox-2026-11.md")
+	if !strings.Contains(monthly, "#### Days\n\n- [[inbox-2026-11-30]] `"+blobHash([]byte(daily))+"`\n") {
 		t.Errorf("monthly summary:\n%s", monthly)
 	}
 
@@ -103,7 +103,7 @@ func TestSummaryLevels(t *testing.T) {
 	next := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
 	f = &fakeModel{}
 	summarizeWith(t, a, next, f)
-	if got := read(t, a, "inbox/summaries/yearly/2026.md"); !strings.Contains(got, "#### Months\n\n- [[inbox/summaries/monthly/2026/2026-11]] `") || !strings.Contains(got, "- [[inbox/summaries/monthly/2026/2026-12]] `") {
+	if got := read(t, a, "inbox/summaries/yearly/inbox-2026.md"); !strings.Contains(got, "#### Months\n\n- [[inbox-2026-11]] `") || !strings.Contains(got, "- [[inbox-2026-12]] `") {
 		t.Errorf("yearly summary:\n%s", got)
 	}
 	if problems, _, err := a.check(); err != nil || len(problems) > 0 {
@@ -199,11 +199,11 @@ func TestSummaryCascadeInProject(t *testing.T) {
 	if n, err := summarizeWith(t, a, now, f); err != nil || n != 3 {
 		t.Fatalf("wrote %d, %v", n, err)
 	}
-	dayRel := "desktop/summaries/daily/2026/2026-12/2026-12-03.md"
+	dayRel := "desktop/summaries/daily/2026/2026-12/desktop-2026-12-03.md"
 	if got := read(t, a, dayRel); !strings.Contains(got, "- See [["+id+"|picom blur hides menus]].") {
 		t.Errorf("daily:\n%s", got)
 	}
-	if got := read(t, a, "desktop/summaries/yearly/2026.md"); !strings.Contains(got, "- [[desktop/summaries/monthly/2026/2026-12]] `") {
+	if got := read(t, a, "desktop/summaries/yearly/desktop-2026.md"); !strings.Contains(got, "- [[desktop-2026-12]] `") {
 		t.Errorf("yearly:\n%s", got)
 	}
 	if due, err := a.due(now); err != nil || len(due) != 0 {
@@ -270,5 +270,63 @@ func TestMovedNotesMakeBothScopesDue(t *testing.T) {
 	}
 	if n, err := summarizeWith(t, a, now, &fakeModel{}); err != nil || n != 2 {
 		t.Errorf("wrote %d, %v", n, err)
+	}
+}
+
+func TestSummaryNamesCarryTheScope(t *testing.T) {
+	a := summaryArchive(t)
+	day := time.Date(2026, 11, 30, 10, 0, 0, 0, time.UTC)
+	for _, name := range []string{"git-multistage", "desktop"} {
+		if _, err := a.scope(name).create(day, desc("Work in "+name), "Body"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	now := time.Date(2027, 1, 2, 0, 0, 0, 0, time.UTC)
+	if n, err := summarizeWith(t, a, now, &fakeModel{}); err != nil || n != 6 {
+		t.Fatalf("wrote %d, %v", n, err)
+	}
+	for _, rel := range []string{
+		"git-multistage/summaries/daily/2026/2026-11/git-multistage-2026-11-30.md",
+		"git-multistage/summaries/monthly/2026/git-multistage-2026-11.md",
+		"git-multistage/summaries/yearly/git-multistage-2026.md",
+	} {
+		if _, err := os.Stat(filepath.Join(a.dir, rel)); err != nil {
+			t.Error(err)
+		}
+	}
+	month := "desktop/summaries/monthly/2026/desktop-2026-11.md"
+	if got := read(t, a, month); !strings.Contains(got, "#### Days\n\n- [[desktop-2026-11-30]] `") {
+		t.Errorf("monthly:\n%s", got)
+	}
+	if due, err := a.due(now); err != nil || len(due) != 0 {
+		t.Errorf("due: %v %v", fmtPeriods(due), err)
+	}
+
+	// A hand-written note with the same name makes the month link the day by path.
+	write(t, filepath.Join(a.dir, "desktop", "topics", "desktop-2026-11-30.md"), "# Not a summary\n")
+	write(t, filepath.Join(a.dir, month), strings.Replace(read(t, a, month), "[[desktop-2026-11-30]] `", "[[desktop-2026-11-30]] `0", 1))
+	if n, err := summarizeWith(t, a, now, &fakeModel{}); err != nil || n != 2 {
+		t.Fatalf("rewrote %d, %v", n, err)
+	}
+	if got := read(t, a, month); !strings.Contains(got, "- [[desktop/summaries/daily/2026/2026-11/desktop-2026-11-30]] `") {
+		t.Errorf("monthly:\n%s", got)
+	}
+	if due, err := a.due(now); err != nil || len(due) != 0 {
+		t.Errorf("due after a path link: %v %v", fmtPeriods(due), err)
+	}
+}
+
+func TestSummaryTimeReadsScopedAndBareNames(t *testing.T) {
+	s := scope{name: "git-multistage"}
+	for name, want := range map[string]bool{
+		"git-multistage-2026-11-30.md": true,
+		"2026-11-30.md":                true, // the 0.6.0 name, which sync renames
+		"desktop-2026-11-30.md":        false,
+		"multistage-2026-11-30.md":     false,
+		"git-multistage-2026-11-30":    false,
+	} {
+		if _, ok := s.summaryTime(daily, name); ok != want {
+			t.Errorf("%s: %v", name, ok)
+		}
 	}
 }
