@@ -287,7 +287,10 @@ type resolution struct {
 	scope   scope
 	step    int
 	reason  string // why, for `→ <scope> (<reason>)`
-	warning string // several scopes matched at one step
+	warning string // several scopes of one archive matched at one step
+	// ambiguous says which archives matched at one step; the resolution is
+	// then the default archive's.
+	ambiguous string
 	repo    *repoFacts
 	remote  string // the remote that matched, else the first; "" without remotes
 }
@@ -304,68 +307,122 @@ func (r resolution) repoValue() string {
 // resolve finds the scope for a command run in dir, per the design's order.
 // Only an unknown --project is an error.
 func (a archive) resolve(dir, project string) (resolution, error) {
-	scopes, _, err := a.scopes()
-	if err != nil {
-		return resolution{}, err
-	}
+	return resolveIn([]archive{a}, dir, project)
+}
+
+// resolveIn runs the resolution steps over the scopes of every archive
+// that exists, the default first. A tie across archives resolves in the
+// default archive alone and sets ambiguous. --project looks only inside the
+// archive that dir resolves to.
+func resolveIn(archives []archive, dir, project string) (resolution, error) {
 	if project != "" {
+		home := resolution{scope: archives[0].scope(inbox)}
+		if len(archives) > 1 {
+			var err error
+			if home, err = resolveIn(archives, dir, ""); err != nil {
+				return resolution{}, err
+			}
+		}
+		scopes, _, err := home.scope.archive.scopes()
+		if err != nil {
+			return resolution{}, err
+		}
 		for _, s := range scopes {
 			if s.name == project {
-				return resolution{scope: s, step: stepFlag, reason: "--project"}, nil
+				return resolution{scope: s, step: stepFlag, reason: "--project", ambiguous: home.ambiguous}, nil
 			}
 		}
 		return resolution{}, unknownProject(project, scopes)
 	}
 
-	cwd := comparablePath(dir)
-	if root := comparablePath(a.dir); within(cwd, root) {
-		rel, _ := filepath.Rel(root, cwd)
-		first := strings.Split(rel, string(filepath.Separator))[0]
-		for _, s := range scopes {
-			if s.name == first || (!samePathCase && strings.EqualFold(s.name, first)) {
-				return resolution{scope: s, step: stepArchive, reason: "inside its folder"}, nil
-			}
+	var scopes []scope
+	for i, a := range archives {
+		if i > 0 && !a.exists() {
+			continue
 		}
-		return resolution{scope: a.scope(inbox), step: stepArchive, reason: "inside the archive"}, nil
+		ss, _, err := a.scopes()
+		if err != nil {
+			return resolution{}, err
+		}
+		scopes = append(scopes, ss...)
+	}
+
+	cwd := comparablePath(dir)
+	for i, a := range archives {
+		if root := comparablePath(a.dir); (i == 0 || a.exists()) && within(cwd, root) {
+			rel, _ := filepath.Rel(root, cwd)
+			first := strings.Split(rel, string(filepath.Separator))[0]
+			for _, s := range scopes {
+				if s.archive.dir == a.dir && (s.name == first || (!samePathCase && strings.EqualFold(s.name, first))) {
+					return resolution{scope: s, step: stepArchive, reason: "inside its folder"}, nil
+				}
+			}
+			return resolution{scope: a.scope(inbox), step: stepArchive, reason: "inside the archive"}, nil
+		}
+	}
+
+	// tie resolves a tie at one step: the inbox of the one archive with a
+	// warning, else the default archive alone, marked ambiguous.
+	tie := func(r resolution, subject string, claims []string, matched []scope) (resolution, error) {
+		names := uniqueNames(len(matched), func(i int) string { return matched[i].archive.name() })
+		if len(names) == 1 {
+			r.scope = matched[0].archive.scope(inbox)
+			scopeNames := uniqueNames(len(matched), func(i int) string { return matched[i].name })
+			r.warning = fmt.Sprintf("%s is claimed by %s; the note is in the inbox", subject, joinNames(scopeNames))
+			return r, nil
+		}
+		d, err := resolveIn(archives[:1], dir, "")
+		d.ambiguous = fmt.Sprintf("%s is claimed by %s; remove one claim or pass --archive", subject, joinNames(claims))
+		return d, err
+	}
+	claim := func(s scope, entry string) string {
+		return fmt.Sprintf("%s (%s: %s)", s.archive.name(), s.name, entry)
 	}
 
 	configs := map[string]projectConfig{}
 	for _, s := range scopes {
-		configs[s.name], _ = s.loadProject()
+		configs[s.dir], _ = s.loadProject()
 	}
 	facts := readRepo(dir)
 	r := resolution{repo: facts}
 	if facts != nil && len(facts.remotes) > 0 {
 		r.remote = facts.remotes[0]
 		type hit struct {
-			scope, entry, remote string
+			scope         scope
+			entry, remote string
 		}
 		best := noMatch
 		var hits []hit
 		for _, s := range scopes {
-			for _, entry := range configs[s.name].repos {
+			for _, entry := range configs[s.dir].repos {
 				for _, remote := range facts.remotes {
 					kind := matchEntry(entry, remote, facts.branch)
 					if kind < best {
 						best, hits = kind, nil
 					}
 					if kind == best && kind != noMatch {
-						hits = append(hits, hit{s.name, entry, remote})
+						hits = append(hits, hit{s, entry, remote})
 					}
 				}
 			}
 		}
 		if len(hits) > 0 {
-			names := uniqueNames(len(hits), func(i int) string { return hits[i].scope })
-			if len(names) > 1 {
-				r.scope, r.step = a.scope(inbox), stepRepo
-				r.warning = fmt.Sprintf("%s is claimed by %s; the note is in the inbox", hits[0].remote, joinNames(names))
-				return r, nil
+			dirs := uniqueNames(len(hits), func(i int) string { return hits[i].scope.dir })
+			if len(dirs) > 1 {
+				r.step = stepRepo
+				var claims []string
+				var matched []scope
+				for _, h := range hits {
+					if c := claim(h.scope, h.entry); !slices.Contains(claims, c) {
+						claims, matched = append(claims, c), append(matched, h.scope)
+					}
+				}
+				return tie(r, hits[0].remote, claims, matched)
 			}
 			h := hits[0]
-			r.scope, r.step, r.remote = a.scope(h.scope), stepRepo, h.remote
+			r.scope, r.step, r.remote = h.scope, stepRepo, h.remote
 			r.reason = fmt.Sprintf("%s matches %s", repoValue(h.remote, facts.branch), h.entry)
-			if h.scope == inbox {
+			if h.scope.name == inbox {
 				r.reason = fmt.Sprintf("%s is kept in the inbox", h.entry)
 			}
 			return r, nil
@@ -379,32 +436,32 @@ func (a archive) resolve(dir, project string) (resolution, error) {
 		subjects = append(subjects, comparablePath(facts.main))
 	}
 	deepest := -1
-	var names []string
-	var matched string
+	var matched []scope
+	var claims []string
+	var path string
 	for _, s := range scopes {
-		for _, p := range configs[s.name].paths {
+		for _, p := range configs[s.dir].paths {
 			cp := comparablePath(p)
 			if !slices.ContainsFunc(subjects, func(subject string) bool { return within(subject, cp) }) {
 				continue
 			}
 			switch depth := len(cp); {
 			case depth > deepest:
-				deepest, names, matched = depth, []string{s.name}, p
-			case depth == deepest && !slices.Contains(names, s.name):
-				names = append(names, s.name)
+				deepest, matched, claims, path = depth, []scope{s}, []string{claim(s, p)}, p
+			case depth == deepest && !slices.ContainsFunc(matched, func(m scope) bool { return m.dir == s.dir }):
+				matched, claims = append(matched, s), append(claims, claim(s, p))
 			}
 		}
 	}
 	switch {
-	case len(names) == 1:
-		r.scope, r.step, r.reason = a.scope(names[0]), stepPath, "inside "+matched
+	case len(matched) == 1:
+		r.scope, r.step, r.reason = matched[0], stepPath, "inside "+path
 		return r, nil
-	case len(names) > 1:
-		r.scope, r.step = a.scope(inbox), stepPath
-		r.warning = fmt.Sprintf("%s is claimed by %s; the note is in the inbox", matched, joinNames(names))
-		return r, nil
+	case len(matched) > 1:
+		r.step = stepPath
+		return tie(r, path, claims, matched)
 	}
-	r.scope, r.step, r.reason = a.scope(inbox), stepInbox, "in no project"
+	r.scope, r.step, r.reason = archives[0].scope(inbox), stepInbox, "in no project"
 	return r, nil
 }
 

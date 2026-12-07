@@ -259,3 +259,73 @@ func TestSuggestions(t *testing.T) {
 		t.Errorf("kept: %d %v", r.step, got)
 	}
 }
+
+// secondArchive adds an archive named timeline-zettelkasten to a gitWorld.
+func secondArchive(t *testing.T) archive {
+	t.Helper()
+	b := userArchive(filepath.Join(t.TempDir(), "timeline-zettelkasten"))
+	if err := initArchive(b.dir, ""); err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+func claimRepos(t *testing.T, a archive, scope string, repos ...string) {
+	t.Helper()
+	if err := writeEntries(filepath.Join(a.scope(scope).dir, sharedConfig), "repos", repos); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestResolveAcrossArchives(t *testing.T) {
+	w := gitWorld(t)
+	b := secondArchive(t)
+	archives := []archive{w.a, b}
+	claimRepos(t, b, inbox, "github.com/timeline-holdings/*")
+	claimRepos(t, b, "core", "github.com/timeline-holdings/core")
+	claimRepos(t, w.a, "dotfiles", "github.com/timeline-holdings/dotfiles")
+	resolve := func(repo string) resolution {
+		t.Helper()
+		dir := gitRepo(t, filepath.Join(t.TempDir(), "clone"), "master", "origin=https://"+repo+".git")
+		r, err := resolveIn(archives, dir, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+
+	if r := resolve("github.com/timeline-holdings/billing"); r.scope.archive.dir != b.dir || r.scope.name != inbox || r.ambiguous != "" {
+		t.Errorf("owner pattern: %s/%s %q", r.scope.archive.name(), r.scope.name, r.ambiguous)
+	}
+	if r := resolve("github.com/timeline-holdings/core"); r.scope.archive.dir != b.dir || r.scope.name != "core" {
+		t.Errorf("project entry: %s/%s", r.scope.archive.name(), r.scope.name)
+	}
+	if r := resolve("github.com/timeline-holdings/dotfiles"); r.scope.archive.dir != w.a.dir || r.scope.name != "dotfiles" || r.ambiguous != "" {
+		t.Errorf("exact over pattern: %s/%s %q", r.scope.archive.name(), r.scope.name, r.ambiguous)
+	}
+	if r := resolve("github.com/chrisfls/scratch"); r.scope.archive.dir != w.a.dir || r.scope.name != inbox || r.step != stepInbox {
+		t.Errorf("unclaimed: %s/%s", r.scope.archive.name(), r.scope.name)
+	}
+
+	claimRepos(t, b, "dotfiles", "github.com/timeline-holdings/dotfiles")
+	r := resolve("github.com/timeline-holdings/dotfiles")
+	if r.scope.archive.dir != w.a.dir || r.scope.name != "dotfiles" || !strings.Contains(r.ambiguous, "archive (dotfiles: github.com/timeline-holdings/dotfiles) and timeline-zettelkasten (dotfiles: github.com/timeline-holdings/dotfiles)") || !strings.Contains(r.ambiguous, "--archive") {
+		t.Errorf("tie across archives: %s/%s %q", r.scope.archive.name(), r.scope.name, r.ambiguous)
+	}
+
+	claimRepos(t, b, "billing", "github.com/timeline-holdings/billing")
+	claimRepos(t, b, "ledger", "github.com/timeline-holdings/billing")
+	r = resolve("github.com/timeline-holdings/billing")
+	if r.scope.archive.dir != b.dir || r.scope.name != inbox || r.ambiguous != "" || !strings.Contains(r.warning, "billing and ledger") {
+		t.Errorf("tie in one archive: %s/%s %q %q", r.scope.archive.name(), r.scope.name, r.ambiguous, r.warning)
+	}
+}
+
+func TestResolveSkipsAMissingArchive(t *testing.T) {
+	w := gitWorld(t)
+	missing := userArchive(filepath.Join(t.TempDir(), "timeline-zettelkasten"))
+	r, err := resolveIn([]archive{w.a, missing}, w.work, "")
+	if err != nil || r.scope.archive.dir != w.a.dir || r.step != stepInbox {
+		t.Errorf("%s %v", r.scope.archive.dir, err)
+	}
+}
