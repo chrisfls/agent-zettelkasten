@@ -20,7 +20,7 @@ const usage = `usage: zettel <command>
 
   new --title <text> --description <text> --tag <tag>... [--meta <key>=<value>]... [--file <f>] [--project <p>] [--archive <a>]
         create a note in the project this folder resolves to; the body comes from stdin or a file
-  find [<query>...] [--date <d>] [--tag <t>]... [--meta <k>[=<v>]]... [--links-to <x>] [--repo <r>] [--project <p> | --all] [--archive <a>]
+  find [<query>...] [--date <d>] [--tag <t>]... [--meta <k>[=<v>]]... [--links-to <x>] [--repo <r>] [--project <p> | --all] [--archive <a> | --all-archives]
         list notes, newest first, or ranked by a query; "quoted phrases" must appear
   where [--archive <a>]
         show this folder's project, its latest notes, the tags, hashtags and metadata keys in use
@@ -37,7 +37,8 @@ const usage = `usage: zettel <command>
 The archive is ZETTEL_HOME, or zettelkasten in your Documents folder; it is
 created on first use. ZETTEL_HOME can list several archives, separated as in
 PATH; the first is the default and the only one created. A command picks the
-archive this folder resolves to, or the one --archive names.
+archive this folder resolves to, or the one --archive names. sync, summarize
+and check run over every archive, and find --all-archives searches them all.
 
 summarize runs ZETTEL_SUMMARIZER, or
 ` + defaultSummarizer + `,

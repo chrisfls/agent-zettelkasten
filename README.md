@@ -202,7 +202,7 @@ With several archives, a command first picks the archive, then the project insid
 
 ```text
 zettel new --title <t> --description <d> --tag <tag>... [--meta k=v]... [--file f] [--project p] [--archive a]
-zettel find [<query>...] [--date d] [--tag t]... [--meta k[=v]]... [--links-to x] [--repo r] [--project p | --all] [--archive a]
+zettel find [<query>...] [--date d] [--tag t]... [--meta k[=v]]... [--links-to x] [--repo r] [--project p | --all] [--archive a | --all-archives]
 zettel where [--archive a]
 zettel file <project> [<repo> | @<branch> | <path>] [--archive a]
 zettel sync
@@ -215,6 +215,8 @@ zettel check
 - `where` prints the current project, its latest summary and notes, the tag set, the hashtags and metadata keys in use, and the lint rules.
 - `check` reports problems anywhere in the archive and exits nonzero.
 - With several archives, `new`, `find`, `where` and `file` print an `archive:` line with the archive's name, its folder and why it was chosen.
+- `find --all-archives` searches every scope of every archive and lists each archive's results under its own `archive:` line, ranked on their own.
+- `sync`, `summarize` and `check` run over every archive, each under its `archive:` line. One archive that fails to push does not stop the others. With several archives, `check` also reports an entry that another archive claims too, and a note whose `repo` resolves to another archive.
 
 `--help` after any command prints the usage.
 
