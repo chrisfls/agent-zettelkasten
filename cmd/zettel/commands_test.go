@@ -212,7 +212,7 @@ func TestAmbiguousArchive(t *testing.T) {
 
 	// Reads warn and use the default archive.
 	out.Reset()
-	if err := find(archives, repo, []string{"picom"}); err != nil || !strings.Contains(errs.String(), both) || !strings.Contains(errs.String(), "reading the default archive, archive") || !strings.Contains(out.String(), "archive: "+w.a.dir+"\n") {
+	if err := find(archives, repo, []string{"picom"}); err != nil || !strings.Contains(errs.String(), both) || !strings.Contains(errs.String(), "reading the default archive, archive") || !strings.HasPrefix(out.String(), "archive: archive ("+w.a.dir+"), the default archive\n") {
 		t.Errorf("find: %v %q %q", err, out, errs)
 	}
 	errs.Reset()
@@ -268,6 +268,76 @@ func TestFileRefusesAnotherArchivesSource(t *testing.T) {
 	// An unclaimed source files as before.
 	if err := fileCmd(archives, w.work, []string{"--archive", "archive", "notes", "github.com/chrisfls/scratch"}); err != nil {
 		t.Errorf("unclaimed: %v", err)
+	}
+}
+
+// TestOneArchiveOutput keeps the 0.6.0 output when one archive is listed.
+func TestOneArchiveOutput(t *testing.T) {
+	w := gitWorld(t)
+	w.project(t, "desktop", []string{"github.com/chrisfls/steam-*"})
+	repo := gitRepo(t, filepath.Join(w.work, "steam-twill"), "main", "origin=https://github.com/chrisfls/steam-twill.git")
+	archives := []archive{w.a}
+	out, errs := capture(t)
+
+	if err := newNote(archives, repo, newArgs(t, "Mapped")); err != nil {
+		t.Fatal(err)
+	}
+	if lines := strings.Split(strings.TrimSpace(out.String()), "\n"); len(lines) != 1 || !strings.HasPrefix(lines[0], w.a.dir) {
+		t.Errorf("new stdout %q", out)
+	}
+	if !strings.HasPrefix(errs.String(), "→ desktop (") {
+		t.Errorf("new stderr %q", errs)
+	}
+	for name, run := range map[string]func() error{
+		"where": func() error { return whereCmd(archives, repo, nil) },
+		"find":  func() error { return find(archives, repo, nil) },
+	} {
+		out.Reset()
+		if err := run(); err != nil || !strings.HasPrefix(out.String(), "archive: "+w.a.dir+"\nscope: desktop") {
+			t.Errorf("%s: %v %q", name, err, out)
+		}
+	}
+	out.Reset()
+	if err := fileCmd(archives, w.work, []string{"notes", "github.com/chrisfls/notes"}); err != nil || !strings.HasPrefix(out.String(), "added github.com/chrisfls/notes to notes/project.toml\n") {
+		t.Errorf("file: %v %q", err, out)
+	}
+}
+
+func TestArchiveLine(t *testing.T) {
+	w := gitWorld(t)
+	b := secondArchive(t)
+	archives := []archive{w.a, b}
+	claimRepos(t, b, inbox, "github.com/timeline-holdings/*")
+	claimRepos(t, b, "core")
+	core := gitRepo(t, filepath.Join(w.work, "core"), "master", "origin=https://github.com/timeline-holdings/core.git")
+	out, errs := capture(t)
+	inB := "archive: timeline-zettelkasten (" + b.dir + "), "
+
+	if err := newNote(archives, core, newArgs(t, "Core")); err != nil {
+		t.Fatal(err)
+	}
+	if want := inB + "github.com/timeline-holdings/core@master matches github.com/timeline-holdings/*\n→ inbox ("; !strings.HasPrefix(errs.String(), want) {
+		t.Errorf("new stderr %q, want %q", errs, want)
+	}
+	errs.Reset()
+	if err := newNote(archives, core, newArgs(t, "Core", "--project", "core")); err != nil || !strings.HasPrefix(errs.String(), inB+"github.com/timeline-holdings/core@master matches") {
+		t.Errorf("new --project: %v %q", err, errs)
+	}
+	errs.Reset()
+	if err := newNote(archives, w.work, newArgs(t, "Core", "--archive", "timeline-zettelkasten")); err != nil || !strings.HasPrefix(errs.String(), inB+"--archive\n") {
+		t.Errorf("new --archive: %v %q", err, errs)
+	}
+	out.Reset()
+	if err := whereCmd(archives, w.work, nil); err != nil || !strings.HasPrefix(out.String(), "archive: archive ("+w.a.dir+"), the default archive\nscope: inbox") {
+		t.Errorf("where: %v %q", err, out)
+	}
+	out.Reset()
+	if err := find(archives, core, []string{"--all"}); err != nil || !strings.HasPrefix(out.String(), inB+"github.com/timeline-holdings/core@master matches github.com/timeline-holdings/*\nscope: every scope\n") {
+		t.Errorf("find --all: %v %q", err, out)
+	}
+	out.Reset()
+	if err := fileCmd(archives, core, []string{"core"}); err != nil || !strings.HasPrefix(out.String(), inB+"github.com/timeline-holdings/core@master matches github.com/timeline-holdings/*\nadded github.com/timeline-holdings/core to core/project.toml\n") {
+		t.Errorf("file: %v %q", err, out)
 	}
 }
 

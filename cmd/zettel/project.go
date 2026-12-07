@@ -291,8 +291,21 @@ type resolution struct {
 	// ambiguous says which archives matched at one step; the resolution is
 	// then the default archive's.
 	ambiguous string
-	repo    *repoFacts
-	remote  string // the remote that matched, else the first; "" without remotes
+	// archiveReason says why the archive was chosen when reason does not.
+	archiveReason string
+	repo          *repoFacts
+	remote        string // the remote that matched, else the first; "" without remotes
+}
+
+// archiveWhy says why the resolution's archive was chosen.
+func (r resolution) archiveWhy() string {
+	switch {
+	case r.archiveReason != "":
+		return r.archiveReason
+	case r.ambiguous == "" && (r.step == stepArchive || r.step == stepRepo || r.step == stepPath):
+		return r.reason
+	}
+	return "the default archive"
 }
 
 // repoValue is the `repo` key for a note: the matched remote, else origin,
@@ -323,7 +336,7 @@ func resolveIn(archives []archive, dir, project string) (resolution, error) {
 		}
 		for _, s := range scopes {
 			if s.name == project {
-				return resolution{scope: s, step: stepFlag, reason: "--project", ambiguous: home.ambiguous}, nil
+				return resolution{scope: s, step: stepFlag, reason: "--project", ambiguous: home.ambiguous, archiveReason: home.archiveWhy()}, nil
 			}
 		}
 		return resolution{}, unknownProject(project, scopes)
@@ -363,6 +376,7 @@ func resolveIn(archives []archive, dir, project string) (resolution, error) {
 			r.scope = matched[0].archive.scope(inbox)
 			scopeNames := uniqueNames(len(matched), func(i int) string { return matched[i].name })
 			r.warning = fmt.Sprintf("%s is claimed by %s; the note is in the inbox", subject, joinNames(scopeNames))
+			r.archiveReason = fmt.Sprintf("%s is claimed by %s", subject, joinNames(claims))
 			return r, nil
 		}
 		d, err := resolveIn(archives[:1], dir, "")
@@ -417,7 +431,7 @@ func resolveIn(archives []archive, dir, project string) (resolution, error) {
 			r.scope, r.step, r.remote = h.scope, stepRepo, h.remote
 			r.reason = fmt.Sprintf("%s matches %s", repoValue(h.remote, facts.branch), h.entry)
 			if h.scope.name == inbox {
-				r.reason = fmt.Sprintf("%s is kept in the inbox", h.entry)
+				r.reason, r.archiveReason = fmt.Sprintf("%s is kept in the inbox", h.entry), r.reason
 			}
 			return r, nil
 		}

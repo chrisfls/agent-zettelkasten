@@ -123,6 +123,9 @@ func newNote(archives []archive, dir string, args []string) error {
 	if err != nil {
 		return err
 	}
+	if len(archives) > 1 {
+		fmt.Fprintln(stderr, archiveLine(archives, a, archiveName != "", r))
+	}
 	fmt.Fprintln(stdout, path)
 	fmt.Fprintf(stderr, "→ %s (%s)\n", r.scope.name, r.reason)
 	if r.warning != "" {
@@ -208,6 +211,19 @@ func warnAmbiguous(r resolution, archives []archive) {
 	if r.ambiguous != "" {
 		warnf("%s; reading the default archive, %s", r.ambiguous, archives[0].name())
 	}
+}
+
+// archiveLine is the `archive:` line: the folder alone when one archive is
+// listed, else its name, folder and why it was chosen.
+func archiveLine(archives []archive, a archive, named bool, r resolution) string {
+	if len(archives) == 1 {
+		return "archive: " + a.dir
+	}
+	why := r.archiveWhy()
+	if named {
+		why = "--archive"
+	}
+	return fmt.Sprintf("archive: %s (%s), %s", a.name(), a.dir, why)
 }
 
 // readFirst syncs before a read, fetching at most once a minute, and warns
@@ -361,7 +377,7 @@ func find(archives []archive, dir string, args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(stdout, "archive: %s\nscope: %s\n", a.dir, scopeLine)
+	fmt.Fprintf(stdout, "%s\nscope: %s\n", archiveLine(archives, a, archiveName != "", r), scopeLine)
 	q := parseQuery(words)
 	if len(q.words) == 0 && len(q.phrases) == 0 {
 		for _, n := range notes {
@@ -432,7 +448,7 @@ func whereCmd(archives []archive, dir string, args []string) error {
 	warnAmbiguous(r, list)
 	s := r.scope
 	a := s.archive
-	fmt.Fprintf(stdout, "archive: %s\nscope: %s (%s), %s\n", a.dir, s.name, s.dir, r.reason)
+	fmt.Fprintf(stdout, "%s\nscope: %s (%s), %s\n", archiveLine(archives, a, *archiveName != "", r), s.name, s.dir, r.reason)
 	if r.warning != "" {
 		warnf("%s", r.warning)
 	}
@@ -577,9 +593,9 @@ func fileCmd(archives []archive, dir string, args []string) error {
 		return err
 	}
 	a := named[0]
+	var r resolution
 	if len(named) > 1 {
-		r, err := resolveIn(named, dir, "")
-		if err != nil {
+		if r, err = resolveIn(named, dir, ""); err != nil {
 			return err
 		}
 		if r.ambiguous != "" {
@@ -593,6 +609,9 @@ func fileCmd(archives []archive, dir string, args []string) error {
 	}
 	if len(claims) > 0 {
 		return fmt.Errorf("%s is claimed by %s; file it there, or remove that claim first", entry, joinNames(claims))
+	}
+	if len(archives) > 1 {
+		fmt.Fprintln(stdout, archiveLine(archives, a, *archiveName != "", r))
 	}
 	var target scope
 	if name == inbox {
