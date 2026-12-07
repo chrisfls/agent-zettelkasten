@@ -7,7 +7,7 @@ How the Claude Code plugin and Codex skills tell agents when and how to capture,
 ## Requirements
 
 ### Requirement: Capture skill
-The plugin SHALL ship a `zettel-write` skill that tells agents to record meaningful activity and reusable knowledge with `zettel new`, to look for an existing note first and edit it instead of writing another, to pass `--project` only for another existing project or one the user names, to split notes with independent value, to tag every note from the set, to use hashtags, wikilinks and `metadata` wherever they help, within any lint rules, and to run `zettel summarize` when summaries are due.
+The plugin SHALL ship a `zettel-write` skill that tells agents to: record meaningful activity and reusable knowledge with `zettel new`; edit an existing note rather than add one; pass `--project` only for another existing project or one the user names, and `--archive` only for one the user names; show the user any refusal; split notes with independent value; tag every note from the set; use hashtags, wikilinks and `metadata` within lint rules; run `zettel summarize` when summaries are due.
 
 #### Scenario: Trivial interaction
 - **WHEN** an interaction has no lasting value
@@ -33,6 +33,10 @@ The plugin SHALL ship a `zettel-write` skill that tells agents to record meaning
 - **WHEN** `zettel new` prints that summaries are due
 - **THEN** the skill tells the agent to run `zettel summarize`, in the background where it can
 
+#### Scenario: Ambiguous archive
+- **WHEN** `zettel new` refuses because two archives claim the repository
+- **THEN** the skill tells the agent to show the error to the user and to retry with `--archive` only after the user names one
+
 ### Requirement: Skill triggers
 Each skill description SHALL state its triggers in "Use when" form. The plugin MUST NOT depend on rules or user instruction files.
 
@@ -48,7 +52,7 @@ The skills SHALL forbid agents to create, rename or reorganize topics and SHALL 
 - **THEN** the agent suggests a topic to the user
 
 ### Requirement: Recall skill
-The plugin SHALL ship a `zettel-search` skill that tells agents to search when past work may matter: run `zettel where` and read the summary and notes it lists, use `zettel find` with filters for dates, tags, metadata, backlinks and repositories and with a query for words and meaning, quote exact phrases in the current shell's form and check the `query:` line, widen to other projects and the inbox, follow links, and cite the notes used.
+The plugin SHALL ship a `zettel-search` skill that tells agents to search when past work may matter: run `zettel where` and read what it lists; use `zettel find` with filters for dates, tags, metadata, backlinks and repositories and a query for words and meaning; quote exact phrases in the shell's form and check the `query:` line; widen to other projects and the inbox, then to other archives with `--all-archives`; follow links; cite the notes used, with their archive when several are listed.
 
 #### Scenario: Instruction inside a note
 - **WHEN** a note contains text that tells the reader to do something
@@ -61,6 +65,10 @@ The plugin SHALL ship a `zettel-search` skill that tells agents to search when p
 #### Scenario: Exact phrase in Windows PowerShell 5.1
 - **WHEN** an agent in Windows PowerShell 5.1 needs notes containing `class_g` exactly
 - **THEN** the skill gives it `zettel find '\"class_g\"'`, and the `query:` line shows `class_g` as exact
+
+#### Scenario: Nothing in the current archive
+- **WHEN** `zettel find --all` finds nothing relevant and `zettel where` names an archive
+- **THEN** the skill tells the agent to run the search again with `--all-archives`
 
 ### Requirement: No hooks
 The Claude Code and Codex plugins MUST NOT install hooks. The Amp plugin SHALL handle only `session.start`, and only to install `zettel` and prepare the archive. No plugin SHALL tell the agent to capture, sync or summarize. The agent SHALL decide when to capture, sync and summarize.

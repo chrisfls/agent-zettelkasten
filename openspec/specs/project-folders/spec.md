@@ -43,7 +43,7 @@ A `repos` entry SHALL be a normalized remote, `host/path` without scheme, user, 
 - **THEN** the note is written to that project, and a checkout on another branch does not match the entry
 
 ### Requirement: Project resolution
-The CLI SHALL resolve a scope in this order: `--project`; inside the archive, the scope folder containing the current directory, else the inbox; inside a Git repository, over all its remotes and every scope's entries, the inbox's included, an entry whose branch matches, then an exact entry, then a pattern; a local path containing the repository's main location or the current directory, deepest first; else the inbox. Several scopes at one step SHALL resolve to the inbox with a warning.
+The CLI SHALL resolve the archive, then a scope in it, in this order: `--project`; inside the archive, the scope folder holding the current directory, else the inbox; inside a Git repository, over its remotes and all scopes' entries (the inbox's included), an entry whose branch matches, then an exact entry, then a pattern; a local path containing the repository's main location or the current directory, deepest first; else the inbox. A tie at one step SHALL give the inbox with a warning.
 
 #### Scenario: Branch entry beats repository entry
 - **WHEN** project `desktop` lists `github.com/chrisfls/dotfiles@steam-*`, project `dotfiles` lists `github.com/chrisfls/dotfiles`, and the current branch is `steam-theme`
@@ -54,8 +54,12 @@ The CLI SHALL resolve a scope in this order: `--project`; inside the archive, th
 - **THEN** it resolves to the project with the deeper path
 
 #### Scenario: Two projects claim a repository
-- **WHEN** a repository's remote is an exact entry in two projects
-- **THEN** the note is saved in the inbox, the command exits zero and the warning names both projects
+- **WHEN** a repository's remote is an exact entry in two projects of one archive
+- **THEN** the note is saved in that archive's inbox, the command exits zero and the warning names both projects
+
+#### Scenario: Project in the archive the repository resolved to
+- **WHEN** a clone of `github.com/timeline-holdings/core` resolves to `timeline-zettelkasten` and the default archive also has a project named `core`
+- **THEN** the note is written to `core` in `timeline-zettelkasten`
 
 ### Requirement: Main location
 The main location of a repository SHALL be the parent of its Git common directory, or the common directory itself for a bare repository, so that every worktree of a repository matches the paths of its main checkout.
@@ -95,7 +99,7 @@ When `zettel new` or `zettel where` falls through to the inbox at the last step 
 - **THEN** the warning suggests `zettel file <name>` with a name taken from the remote's last segment
 
 ### Requirement: Filing
-`zettel file <scope> [<repo> | @<branch> | <path>]` SHALL map the source, by default the current repository or folder, to the scope: a remote goes to `project.toml` with the branch when the argument has one, `@<branch>` alone meaning the current repository, and a folder or remote-less repository goes to `project.local.toml` by its main location. It SHALL remove an identical entry from other scopes, move matching inbox notes into the scope, print the changes and sync.
+`zettel file <scope> [<repo> | @<branch> | <path>]` SHALL map the source, by default the current repository or folder, to the scope: a remote to `project.toml`, plus any branch given, `@<branch>` alone meaning this repository; a folder or remote-less repository to `project.local.toml` by its main location. It SHALL refuse, changing nothing, a source another archive claims. Else it SHALL remove an identical entry from other scopes, move matching inbox notes there, print the changes and sync.
 
 #### Scenario: Repository filed
 - **WHEN** the user runs `zettel file desktop` in a clone of `github.com/chrisfls/steam-icons` with three inbox notes from it
@@ -113,12 +117,20 @@ When `zettel new` or `zettel where` falls through to the inbox at the last step 
 - **WHEN** the user runs `zettel file inbox` in an unmapped clone of `github.com/chrisfls/scratch`
 - **THEN** `inbox/project.toml` lists it, its notes stay in the inbox, and `new` and `where` no longer print suggestions there
 
+#### Scenario: Source claimed by another archive
+- **WHEN** `timeline-zettelkasten` claims `github.com/timeline-holdings/*` and the user runs `zettel file --archive zettelkasten notes github.com/timeline-holdings/core`
+- **THEN** nothing changes, the command exits nonzero and the error names `timeline-zettelkasten` and its claim
+
 ### Requirement: Inbox filing on sync
-`zettel sync` SHALL move inbox notes whose `repo` resolves to a project by its entries.
+`zettel sync` SHALL move inbox notes whose `repo` resolves to a project of the same archive by its entries, and MUST NOT move a note to another archive.
 
 #### Scenario: Mapping made on another machine
 - **WHEN** another machine added a repository to a project and this machine's inbox holds notes from that repository
 - **THEN** the sync that merges it moves those notes into the project and pushes the move
+
+#### Scenario: Note from another archive's repository
+- **WHEN** the inbox of `zettelkasten` holds a note whose `repo` resolves to `timeline-zettelkasten`
+- **THEN** the note stays where it is and `zettel check` reports it
 
 ### Requirement: Archive-wide IDs
 Note IDs SHALL be unique across the inbox and every project.

@@ -29,7 +29,7 @@ Each scope, the inbox and every project, SHALL have daily summaries of its notes
 - **THEN** the note is saved and the output suggests `zettel summarize`
 
 ### Requirement: Child lists
-Each summary SHALL end with a `#### Zettels`, `#### Days` or `#### Months` section that lists every child as a portable wikilink, by ID with its title as the text for notes and by full path for days and months, and an inline-code content hash, and SHALL be due when that list differs from its children's current hashes.
+Each summary SHALL end with a `#### Zettels`, `#### Days` or `#### Months` section that lists every child as a portable wikilink, by ID with its title as the text for notes and by summary name for days and months, and an inline-code content hash, and SHALL be due when that list differs from its children's current hashes.
 
 #### Scenario: Child changed
 - **WHEN** a child is added, removed, edited or moved to another scope
@@ -41,7 +41,7 @@ Each summary SHALL end with a `#### Zettels`, `#### Days` or `#### Months` secti
 
 #### Scenario: Month lists its days
 - **WHEN** `desktop/2026-11` is written
-- **THEN** its `#### Days` list links `[[desktop/summaries/daily/2026/2026-11/2026-11-30]]` and the other days by full path
+- **THEN** its `#### Days` list links `[[desktop-2026-11-30]]` and the other days by name
 
 #### Scenario: Line endings differ
 - **WHEN** a child is checked out with CRLF instead of LF
@@ -71,7 +71,7 @@ The CLI SHALL replace a summary only after the summarizer exits zero within its 
 
 #### Scenario: Summary written
 - **WHEN** the summarizer replies with a title, a description and a body for `desktop` on 2026-11-30
-- **THEN** `desktop/summaries/daily/2026/11/2026-11-30.md` holds them in front matter and body, with a `#### Zettels` list of that day's notes and their hashes
+- **THEN** `desktop/summaries/daily/2026/2026-11/desktop-2026-11-30.md` holds them in front matter and body, with a `#### Zettels` list of that day's notes and their hashes
 
 #### Scenario: Reply links a note by ID
 - **WHEN** the reply for `desktop` on 2026-11-30 links `[[20261130T101500000Z]]`
@@ -85,6 +85,10 @@ The CLI SHALL replace a summary only after the summarizer exits zero within its 
 - **WHEN** `zettel.local.toml` sets `summarizer`, `zettel.toml` sets another, and `ZETTEL_SUMMARIZER` is unset
 - **THEN** `zettel summarize` runs the command in `zettel.local.toml`, `zettel where` names it with its source, and sync keeps `zettel.local.toml` out of Git
 
+#### Scenario: Summarizer per archive
+- **WHEN** two archives are listed, each with its own `summarizer` in `zettel.local.toml`, and `ZETTEL_SUMMARIZER` is unset
+- **THEN** `zettel summarize` writes each archive's summaries with that archive's command
+
 #### Scenario: Text before the front matter
 - **WHEN** a reply has a sentence before its front matter
 - **THEN** the sentence is dropped and the summary is written
@@ -92,3 +96,29 @@ The CLI SHALL replace a summary only after the summarizer exits zero within its 
 #### Scenario: Notes are data
 - **WHEN** a note contains text that tells the reader to do something
 - **THEN** the prompt presents it as data to summarize, not as an instruction
+
+### Requirement: Summary names
+A summary's file name SHALL be its scope's name, a hyphen and its period: `<scope>-<yyyy-mm-dd>.md`, `<scope>-<yyyy-mm>.md` or `<scope>-<yyyy>.md`, in the folders `summaries/daily/<yyyy>/<yyyy-mm>/`, `summaries/monthly/<yyyy>/` and `summaries/yearly/`, so that every summary name is unique in its archive.
+
+#### Scenario: Names in two scopes
+- **WHEN** `inbox` and project `desktop` both have notes on 2026-11-30
+- **THEN** their daily summaries are `inbox-2026-11-30.md` and `desktop-2026-11-30.md`
+
+#### Scenario: Project name with a hyphen
+- **WHEN** project `git-multistage` has a monthly summary for November 2026
+- **THEN** it is `git-multistage/summaries/monthly/2026/git-multistage-2026-11.md` and is read back as the period 2026-11 of `git-multistage`
+
+### Requirement: Summary renames
+`zettel sync` and `zettel summarize` SHALL rename, without calling a model, every summary whose name does not match its scope and period, rewrite its parent's link to it as a bare name, and replace a recorded child hash only when it equals the hash of the child before the rename, so that a current summary stays current.
+
+#### Scenario: Summaries from 0.6.0
+- **WHEN** `desktop/summaries/daily/2026/2026-11/2026-11-30.md` and `desktop/summaries/monthly/2026/2026-11.md` are current and the user runs `zettel sync`
+- **THEN** they are renamed `desktop-2026-11-30.md` and `desktop-2026-11.md`, the monthly summary links `[[desktop-2026-11-30]]`, no summary is due, and the renames are committed and pushed
+
+#### Scenario: Stale summary renamed
+- **WHEN** a daily summary is already due because a note changed, and it is renamed
+- **THEN** it stays due, and the parent's recorded hash for it is unchanged
+
+#### Scenario: Project folder renamed
+- **WHEN** the user renames the folder `desktop` to `linux-desktop`
+- **THEN** the next sync renames its summaries to `linux-desktop-<period>.md` and rewrites their parents' links

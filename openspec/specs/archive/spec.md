@@ -7,7 +7,7 @@ The note format, where notes are stored, and the commands that create, list, loc
 ## Requirements
 
 ### Requirement: Note creation
-`zettel new` SHALL read a UTF-8 Markdown body from stdin, or from `--file <path>`, write a note in the resolved scope under an ID unused in every scope, print its absolute path, the scope and why it was chosen, and sync. It SHALL fail only for a missing, empty or multi-line title or description, an empty body, a missing `--tag` or one outside the tag set, a `--meta` without `=` or whose value is not one line of YAML, or a `--project` naming no scope. Lint findings MUST NOT fail it.
+`zettel new` SHALL read a UTF-8 Markdown body from stdin or `--file <path>`, write a note in the resolved scope under an ID unused in its archive, print its absolute path, the scope and why, and sync that archive. It SHALL fail only for a missing, empty or multi-line title or description, an empty body, a missing or unknown `--tag`, a `--meta` without `=` or not one line of YAML, an unknown `--project` or `--archive`, or an ambiguous or missing archive. Lint findings MUST NOT fail it.
 
 #### Scenario: Note written
 - **WHEN** an agent runs the command with a one-line title, description and tag, and a body
@@ -20,6 +20,10 @@ The note format, where notes are stored, and the commands that create, list, loc
 #### Scenario: Evening in a timezone behind UTC
 - **WHEN** a note is created at 22:00 on December 3 at UTC-3
 - **THEN** it is stored under `2026/2026-12/2026-12-04`
+
+#### Scenario: Project in a named archive
+- **WHEN** an agent runs `zettel new --archive timeline-zettelkasten --project core`
+- **THEN** the note is written to `core` in `timeline-zettelkasten`, whatever the current folder
 
 ### Requirement: Local-time queries
 `zettel find` SHALL read `--date` as a local day, month or year, or an inclusive range of them with either end open, and match every date without it. It SHALL print the archive folder once, then each matching zettel's path from the archive root, local time and title, with its description below, from the resolved scope, or from every scope with `--all` or, saying so, when the directory resolves to no project.
@@ -48,7 +52,7 @@ The note format, where notes are stored, and the commands that create, list, loc
 - **THEN** the key is replaced before the commit and a warning is printed
 
 ### Requirement: Locating notes
-`zettel where` SHALL print the archive folder; the resolved scope, its folder and why it was chosen; its repositories and local paths; its latest monthly summary; the path, title and description of its five latest notes; the tag set with its meanings; up to 30 of its most used hashtags and `metadata` keys; any lint rules; and, when resolution fell through to the inbox, the suggestions.
+`zettel where` SHALL print the resolved archive's folder and, when more than one archive is listed, its name and why it was chosen; the resolved scope, its folder and why it was chosen; its repositories and local paths; its latest monthly summary; the path, title and description of its five latest notes; the tag set with its meanings; up to 30 of its most used hashtags and `metadata` keys; any lint rules; and, when resolution fell through to the inbox, the suggestions.
 
 #### Scenario: Agent searches the archive
 - **WHEN** an agent runs `zettel where` in a mapped repository
@@ -58,6 +62,10 @@ The note format, where notes are stored, and the commands that create, list, loc
 - **WHEN** the project's notes use `#steam` 40 times and `#ssh` twice, and the `metadata` key `ticket` once
 - **THEN** `where` lists `steam` before `ssh` and lists `ticket`, and suggests no other names
 
+#### Scenario: Two archives
+- **WHEN** two archives are listed and an agent runs `zettel where` in a clone of `github.com/timeline-holdings/core`
+- **THEN** the first line names `timeline-zettelkasten`, its folder and the claim that matched, followed by the scope
+
 ### Requirement: Corrections
 The CLI SHALL accept direct edits to, hand-written notes in, and moves of notes between, any scopes as normal changes; editing a file and running `zettel sync` is how an agent adds to or corrects a note.
 
@@ -66,7 +74,7 @@ The CLI SHALL accept direct edits to, hand-written notes in, and moves of notes 
 - **THEN** the edit is committed and its daily summary is due again
 
 ### Requirement: Offline check
-`zettel check` SHALL report, over every scope and without changing the archive's files or using the network: notes whose name, folder or front matter is wrong, including top-level keys outside the allowed ones, zettels without front matter tags and values outside the tag set; lint findings; missing or stale summaries; invalid or reserved folder names; invalid project config or `zettel.toml`; and missing `.gitattributes` or `.gitignore` lines. It SHALL exit nonzero when it finds any.
+`zettel check` SHALL report, over every scope of every listed archive, without changing files or using the network: notes whose name, folder or front matter is wrong, including unknown keys, untagged zettels and values outside the tag set; lint findings; missing, stale or misnamed summaries; invalid or reserved folder names; invalid project config or `zettel.toml`; missing `.gitattributes` or `.gitignore` lines; and claims that overlap between archives. It SHALL exit nonzero when it finds any.
 
 #### Scenario: Problem found
 - **WHEN** a note has no description
@@ -75,6 +83,10 @@ The CLI SHALL accept direct edits to, hand-written notes in, and moves of notes 
 #### Scenario: Note in the wrong day
 - **WHEN** a note's ID is 01:00 UTC on December 4 and it is in `2026/12/03/`
 - **THEN** the command names the file
+
+#### Scenario: Summary with an old name
+- **WHEN** `desktop/summaries/monthly/2026/2026-11.md` has not been renamed yet
+- **THEN** the command names the file and says the next sync renames it
 
 ### Requirement: Note format
 A note SHALL be `zettels/<yyyy>/<yyyy-mm>/<yyyy-mm-dd>/<id>.md` in a scope, its ID its UTC time to the millisecond as `yyyymmddThhmmssSSSZ`, and SHALL start with YAML front matter whose keys are `title`, `description`, `tags`, `repo` and `metadata`, in that order, then Obsidian's `aliases` and `cssclasses` and the `keys` listed in `zettel.toml`, kept as written, then a blank line and the body. `sync` SHALL warn and `check` SHALL report any other top-level key, and the CLI MUST NOT move it.
@@ -331,9 +343,13 @@ The CLI SHALL read `[[x]]` with optional `#Heading`, `#^block` and `|text`, and 
 ### Requirement: Portable links
 Links the CLI writes SHALL be a bare name when it is unique in the archive, otherwise the full path from the archive root without a leading `/` or `.md`, which Obsidian and Foam resolve alike. The CLI MUST NOT change the target of a link in a body.
 
-#### Scenario: Month lists its days by path
+#### Scenario: Month lists its days by name
 - **WHEN** `zettel summarize` writes the `desktop/2026-12` summary and `2026-12-03` also has an `inbox` summary
-- **THEN** the summary links that day as `[[desktop/summaries/daily/2026/2026-12/2026-12-03]]`
+- **THEN** the summary links that day as `[[desktop-2026-12-03]]`
+
+#### Scenario: Month lists its days by path
+- **WHEN** `zettel summarize` writes the `desktop/2026-12` summary and a hand-written `desktop/topics/desktop-2026-12-03.md` also exists
+- **THEN** the summary links that day as `[[desktop/summaries/daily/2026/2026-12/desktop-2026-12-03]]`
 
 ### Requirement: Link titles
 `zettel sync`, which `new` and `summarize` run, SHALL set the text of every wikilink to a zettel, in any note, summary or topic, to its `title`, as `[[<target>|<title>]]`, adding ` > <heading>` for a heading link. It SHALL replace other text, drop `[`, `]`, `|` and backticks from the title, write `\|` in table cells, and leave alone embeds, links within a note, links to other files or missing IDs, and links to zettels without a title. `zettel check` MUST NOT report link text.
