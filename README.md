@@ -250,6 +250,8 @@ Every write commits, fetches, merges and pushes; reads fetch at most once a minu
 
 Merges never stop for notes: zettels, topics and `project.toml` merge by union, and a summary conflict takes the other machine's side, since it is rewritten anyway. Without a remote, sync only commits. A sync that fails is a warning; local work stays committed.
 
+Install 0.7.0 on every machine of an archive before any of them syncs it with 0.7.0. The first 0.7.0 sync renames the summaries to `<project>-<period>.md`. A 0.6.0 machine finds no summaries under the old names, so it calls the model and writes them again. The next 0.7.0 sync keeps the renamed copy, so the cost is the extra model calls.
+
 On a machine whose disk can disappear, set `ZETTEL_REQUIRE_PUSH=1`. Then `new`, `file`, `sync` and `summarize` exit with an error when their changes did not reach `origin`, or when the archive has no `origin`. They still commit locally and print their normal output first, and reads still only warn. Without the variable, nothing changes.
 
 ## Develop

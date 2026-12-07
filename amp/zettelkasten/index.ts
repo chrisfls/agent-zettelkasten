@@ -5,7 +5,7 @@ import { access, chmod, mkdir, readFile, rename, rm, writeFile } from "node:fs/p
 import { homedir } from "node:os"
 import path from "node:path"
 
-const VERSION = "0.6.0"
+const VERSION = "0.7.0"
 
 export const description =
 	"In an Amp orb, installs zettel and clones and pushes the zettelkasten archive when a thread starts. Does nothing outside orbs."

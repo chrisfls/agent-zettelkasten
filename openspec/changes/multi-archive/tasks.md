@@ -33,7 +33,7 @@
 
 ## 6. Release
 
-- [ ] 6.1 Bump the version to 0.7.0 in `cmd/zettel/main.go`, `.claude-plugin/marketplace.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json` and `amp/zettelkasten/index.ts`, and say in the README that every machine of an archive needs 0.7.0 before its first sync. Verify that `version_test.go` and `mise run check` pass.
+- [x] 6.1 Bump the version to 0.7.0 in `cmd/zettel/main.go`, `.claude-plugin/marketplace.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json` and `amp/zettelkasten/index.ts`, and say in the README that every machine of an archive needs 0.7.0 before its first sync. Verify that `version_test.go` and `mise run check` pass.
 - [ ] 6.2 On klap1-mac, run 0.7.0's `zettel check` and then `zettel sync` on `~/Desktop/repos/zettelkasten` with `ZETTEL_HOME` unchanged. Verify that every summary file (202 on 2026-12-07) is renamed in one pushed commit, `zettel check` reports no due summaries, and `zettel summarize` prints `0 summaries written`.
 
 ## Workflow follow-up
