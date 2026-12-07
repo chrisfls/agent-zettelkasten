@@ -18,7 +18,7 @@ func TestSetupLines(t *testing.T) {
 	if got := read(t, a, ".gitattributes"); got != attributes {
 		t.Errorf("attributes %q", got)
 	}
-	if got := read(t, a, ".gitignore"); got != "*/project.local.toml\n" {
+	if got := read(t, a, ".gitignore"); got != "*/project.local.toml\nzettel.local.toml\n" {
 		t.Errorf("ignore %q", got)
 	}
 	// An older archive keeps its own lines and gains the missing ones.

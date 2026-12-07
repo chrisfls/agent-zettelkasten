@@ -220,6 +220,8 @@ func (a archive) check() ([]string, int, error) {
 	}
 	cfg, cfgProblems := a.loadConfig()
 	problems = append(problems, cfgProblems...)
+	_, localProblems := a.loadLocalConfig()
+	problems = append(problems, localProblems...)
 	notes := 0
 	for _, s := range scopes {
 		p, err := s.check(cfg.Keys)

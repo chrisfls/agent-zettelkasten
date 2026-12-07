@@ -269,7 +269,7 @@ func TestWhereCommand(t *testing.T) {
 	}
 	got := out.String()
 	for _, want := range []string{"scope: desktop (", "repos: github.com/chrisfls/steam-*", "paths on this machine: ", "latest monthly summary: desktop/summaries/monthly/2026/2026-11.md",
-		"latest notes:", "decision", "Stages, where the work stands (at most one):", "dropped    work cancelled or superseded", "hashtags in use: #", "#steam (1)", "metadata keys in use: component (1)", "hashtags: the tag set and steam"} {
+		"summarizer: ", "latest notes:", "decision", "Stages, where the work stands (at most one):", "dropped    work cancelled or superseded", "hashtags in use: #", "#steam (1)", "metadata keys in use: component (1)", "hashtags: the tag set and steam"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in\n%s", want, got)
 		}

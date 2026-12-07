@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -17,6 +18,8 @@ type config struct {
 	// Keys are extra top-level front matter keys to keep.
 	Keys []string  `toml:"keys"`
 	Lint lintRules `toml:"lint"`
+	// Summarizer is the command `summarize` runs, for every machine.
+	Summarizer string `toml:"summarizer"`
 }
 
 // lintRules leave content free when nil or false.
@@ -30,7 +33,53 @@ type lintRules struct {
 	Links bool `toml:"links"`
 }
 
-const configFile = "zettel.toml"
+const (
+	configFile      = "zettel.toml"
+	localConfigFile = "zettel.local.toml" // untracked: this machine's summarizer
+)
+
+// localSettings is zettel.local.toml, which overrides zettel.toml on one
+// machine.
+type localSettings struct {
+	Summarizer string `toml:"summarizer"`
+}
+
+// loadLocalConfig reads zettel.local.toml. An invalid file is reported as
+// problems and sets nothing.
+func (a archive) loadLocalConfig() (localSettings, []string) {
+	var cfg localSettings
+	meta, err := toml.DecodeFile(filepath.Join(a.dir, localConfigFile), &cfg)
+	if errors.Is(err, fs.ErrNotExist) {
+		return localSettings{}, nil
+	}
+	if err != nil {
+		return localSettings{}, []string{localConfigFile + ": " + err.Error()}
+	}
+	var problems []string
+	for _, key := range meta.Undecoded() {
+		problems = append(problems, fmt.Sprintf("%s: unknown key `%s`", localConfigFile, key.String()))
+	}
+	if len(problems) > 0 {
+		return localSettings{}, problems
+	}
+	return cfg, nil
+}
+
+// summarizerLine is the summarizer command and where it came from:
+// ZETTEL_SUMMARIZER, then zettel.local.toml, then zettel.toml, then the
+// default.
+func (a archive) summarizerLine() (line, source string) {
+	if line := os.Getenv("ZETTEL_SUMMARIZER"); line != "" {
+		return line, "ZETTEL_SUMMARIZER"
+	}
+	if local, _ := a.loadLocalConfig(); local.Summarizer != "" {
+		return local.Summarizer, localConfigFile
+	}
+	if cfg, _ := a.loadConfig(); cfg.Summarizer != "" {
+		return cfg.Summarizer, configFile
+	}
+	return defaultSummarizer, "default"
+}
 
 // loadConfig reads zettel.toml. An invalid file is reported as problems and
 // lints nothing.

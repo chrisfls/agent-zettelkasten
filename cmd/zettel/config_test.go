@@ -26,6 +26,28 @@ func TestLoadConfig(t *testing.T) {
 	}
 }
 
+func TestSummarizerLine(t *testing.T) {
+	a := indexArchive(t)
+	t.Setenv("ZETTEL_SUMMARIZER", "")
+	check := func(line, source string) {
+		t.Helper()
+		if l, s := a.summarizerLine(); l != line || s != source {
+			t.Errorf("got %q from %s, want %q from %s", l, s, line, source)
+		}
+	}
+	check(defaultSummarizer, "default")
+	writeRel(t, a, configFile, "summarizer = \"amp -x\"\n")
+	check("amp -x", configFile)
+	writeRel(t, a, localConfigFile, "summarizer = \"claude -p --effort low\"\n")
+	check("claude -p --effort low", localConfigFile)
+	t.Setenv("ZETTEL_SUMMARIZER", "codex exec")
+	check("codex exec", "ZETTEL_SUMMARIZER")
+	writeRel(t, a, localConfigFile, "summariser = \"x\"\n")
+	if _, problems := a.loadLocalConfig(); strings.Join(problems, "\n") != "zettel.local.toml: unknown key `summariser`" {
+		t.Errorf("local problems %q", problems)
+	}
+}
+
 func TestHashtagAllowed(t *testing.T) {
 	r := lintRules{Tags: &[]string{"steam", "#SSH"}}
 	for tag, want := range map[string]bool{"steam": true, "Steam/Icons": true, "steamdeck": false, "ssh/keys": true, "Decision": true, "git": false} {

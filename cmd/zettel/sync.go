@@ -12,8 +12,9 @@ import (
 	"time"
 )
 
-// ignored lists what stays on one machine: a project's paths.
-const ignored = "*/" + localConfig + "\n"
+// ignored lists what stays on one machine: a project's paths and the
+// archive's local settings.
+const ignored = "*/" + localConfig + "\n" + localConfigFile + "\n"
 
 // fetchFresh is how old a fetch can be before a read fetches again.
 const fetchFresh = time.Minute

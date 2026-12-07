@@ -86,7 +86,8 @@ Topics are yours alone: agents link to them but never write them.
 
 ```text
 <archive>/
-  zettel.toml                 optional: extra front matter keys and lint rules
+  zettel.toml                 optional: extra front matter keys and lint rules, summarizer
+  zettel.local.toml           optional: this machine's summarizer, not synced
   inbox/                      notes that belong to no project yet
   <project>/
     project.toml              repos = [...], synced
@@ -222,7 +223,13 @@ Search uses an index in `.git/zettel/index.db`. It is disposable: never committe
 
 A summary is rewritten only when that list no longer matches its sources, so the model runs only for what changed; `git cat-file -p a1b2c3d4e5f6` shows what was summarized. Summaries of days and months are linked by their full path, since days repeat across projects. A rewrite keeps the summary's `metadata`.
 
-The summarizer is `claude -p --safe-mode --tools "" --no-session-persistence --model haiku`, run in an empty folder with the prompt on stdin. Set `ZETTEL_SUMMARIZER` to use another command that reads a prompt on stdin, such as `codex exec`. A reply without a title, description or body is not saved; it stays due, with a warning, for the next run. `new` and `sync` never call a model: they say when summaries are due, and the skill runs `zettel summarize`.
+The summarizer is `claude -p --safe-mode --tools "" --no-session-persistence --model haiku`, run in an empty folder with the prompt on stdin. To use another command that reads a prompt on stdin, such as `codex exec`, set `summarizer` in `zettel.local.toml` for this machine, or in `zettel.toml` for every machine:
+
+```toml
+summarizer = 'claude -p --safe-mode --tools "" --no-session-persistence --model haiku --effort low'
+```
+
+`ZETTEL_SUMMARIZER` overrides both files, then `zettel.local.toml` overrides `zettel.toml`. `zettel where` prints the active command and its source. Text a reply has before its front matter is dropped. A reply without a title, description or body is not saved; it stays due, with a warning, for the next run. `new` and `sync` never call a model: they say when summaries are due, and the skill runs `zettel summarize`.
 
 ## Sync
 

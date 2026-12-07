@@ -227,6 +227,13 @@ func TestSummaryCascadeInProject(t *testing.T) {
 	}
 }
 
+func TestReplyWithPreamble(t *testing.T) {
+	fm, body, err := parseReply("Here is the summary:\n\n---\ntitle: T\ndescription: D\n---\n\n- body\n")
+	if err != nil || fm.title != "T" || fm.description != "D" || body != "- body" {
+		t.Errorf("%v %q %v", fm, body, err)
+	}
+}
+
 func TestReplyWithoutTitle(t *testing.T) {
 	a := summaryArchive(t)
 	a.scope(inbox).create(time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC), desc("Note"), "Body")

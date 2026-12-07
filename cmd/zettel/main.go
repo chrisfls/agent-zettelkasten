@@ -126,7 +126,7 @@ func summarize(u archive) error {
 	if err := u.sync(); err != nil {
 		warnf("working from the local copy: %v", err)
 	}
-	run, err := summarizer()
+	run, err := summarizer(u)
 	if err != nil {
 		return err
 	}

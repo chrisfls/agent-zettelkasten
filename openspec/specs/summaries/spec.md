@@ -63,7 +63,7 @@ The CLI SHALL replace a summary only after the summarizer exits zero within its 
 - **THEN** the summary records the hashes of the content that was sent, so it is detected as stale
 
 ### Requirement: Summarizer
-`zettel summarize` SHALL sync, delete summaries of periods with no children, then write every due summary, days, then months, then years, each once its children are current. For each it SHALL run `ZETTEL_SUMMARIZER`, by default `claude -p` with Haiku, in an empty folder with a built-in prompt on stdin giving each child's link, title, description and content and asking for a title, a description and a body, and set link titles in the reply before writing it. It SHALL then sync.
+`zettel summarize` SHALL sync, delete summaries of periods with no children, then write every due summary, days, then months, then years, each once its children are current. For each it SHALL run the summarizer command, taken from `ZETTEL_SUMMARIZER`, then the `summarizer` key of the untracked `zettel.local.toml`, then that of `zettel.toml`, and by default `claude -p` with Haiku, in an empty folder with a built-in prompt on stdin giving each child's link, title, description and content and asking for a title, a description and a body, and set link titles in the reply before writing it. It SHALL then sync.
 
 #### Scenario: Day and month due
 - **WHEN** November 30 and November are both due in `desktop` and an agent runs `zettel summarize`
@@ -80,6 +80,14 @@ The CLI SHALL replace a summary only after the summarizer exits zero within its 
 #### Scenario: Another agent CLI
 - **WHEN** `ZETTEL_SUMMARIZER` names another command that reads a prompt on stdin
 - **THEN** `zettel summarize` runs that command instead of `claude`
+
+#### Scenario: Summarizer for one machine
+- **WHEN** `zettel.local.toml` sets `summarizer`, `zettel.toml` sets another, and `ZETTEL_SUMMARIZER` is unset
+- **THEN** `zettel summarize` runs the command in `zettel.local.toml`, `zettel where` names it with its source, and sync keeps `zettel.local.toml` out of Git
+
+#### Scenario: Text before the front matter
+- **WHEN** a reply has a sentence before its front matter
+- **THEN** the sentence is dropped and the summary is written
 
 #### Scenario: Notes are data
 - **WHEN** a note contains text that tells the reader to do something

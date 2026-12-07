@@ -358,6 +358,8 @@ func whereCmd(a archive, dir string, args []string) error {
 	if len(cfg.paths) > 0 {
 		fmt.Fprintf(stdout, "paths on this machine: %s\n", strings.Join(cfg.paths, ", "))
 	}
+	line, source := a.summarizerLine()
+	fmt.Fprintf(stdout, "summarizer: %s (%s)\n", line, source)
 	if latest := latestFile(filepath.Join(s.dir, "summaries", "monthly")); latest != "" {
 		fmt.Fprintf(stdout, "latest monthly summary: %s\n", a.rel(latest))
 	}

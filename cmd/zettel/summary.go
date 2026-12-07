@@ -362,6 +362,10 @@ func parseReply(out string) (frontMatter, string, error) {
 	if fence, rest, ok := strings.Cut(out, "\n"); ok && strings.HasPrefix(fence, "```") && strings.HasSuffix(rest, "```") {
 		out = strings.TrimSpace(strings.TrimSuffix(rest, "```"))
 	}
+	// Drop any text the model wrote before the front matter.
+	if i := strings.Index(out, "\n---\n"); i >= 0 && !strings.HasPrefix(out, "---\n") {
+		out = out[i+1:]
+	}
 	got, body, _, ok := splitNote(out + "\n")
 	if !ok || got.old {
 		return frontMatter{}, "", errors.New("the reply has no front matter")
@@ -411,16 +415,14 @@ The body is short bullet points grouped by project or subject. Keep decisions, c
 	return b.String()
 }
 
-// summarizer runs ZETTEL_SUMMARIZER, or the default, with the prompt on
-// stdin, in an empty folder so no project instructions are loaded.
-func summarizer() (func(string) (string, error), error) {
-	line := os.Getenv("ZETTEL_SUMMARIZER")
-	if line == "" {
-		line = defaultSummarizer
-	}
+// summarizer runs the archive's summarizer command (see summarizerLine)
+// with the prompt on stdin, in an empty folder so no project instructions
+// are loaded.
+func summarizer(a archive) (func(string) (string, error), error) {
+	line, source := a.summarizerLine()
 	args, err := splitCommand(line)
 	if err != nil || len(args) == 0 {
-		return nil, fmt.Errorf("cannot parse ZETTEL_SUMMARIZER %q: %v", line, err)
+		return nil, fmt.Errorf("cannot parse the summarizer %q from %s: %v", line, source, err)
 	}
 	return func(prompt string) (string, error) {
 		dir, err := os.MkdirTemp("", "zettel-summarize-")
