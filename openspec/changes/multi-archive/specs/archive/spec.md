@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Note creation
-`zettel new` SHALL read a UTF-8 Markdown body from stdin, or from `--file <path>`, write a note in the resolved archive and scope under an ID unused in every scope of that archive, print its absolute path, the scope and why it was chosen, and sync that archive. It SHALL fail only for a missing, empty or multi-line title or description, an empty body, a missing `--tag` or one outside the tag set, a `--meta` without `=` or whose value is not one line of YAML, a `--project` naming no scope, an `--archive` naming no listed archive, an ambiguous archive, or a missing archive. Lint findings MUST NOT fail it.
+`zettel new` SHALL read a UTF-8 Markdown body from stdin or `--file <path>`, write a note in the resolved scope under an ID unused in its archive, print its absolute path, the scope and why, and sync that archive. It SHALL fail only for a missing, empty or multi-line title or description, an empty body, a missing or unknown `--tag`, a `--meta` without `=` or not one line of YAML, an unknown `--project` or `--archive`, or an ambiguous or missing archive. Lint findings MUST NOT fail it.
 
 #### Scenario: Note written
 - **WHEN** an agent runs the command with a one-line title, description and tag, and a body
@@ -35,7 +35,7 @@
 - **THEN** the first line names `timeline-zettelkasten`, its folder and the claim that matched, followed by the scope
 
 ### Requirement: Offline check
-`zettel check` SHALL report, over every scope of every listed archive and without changing the archives' files or using the network: notes whose name, folder or front matter is wrong, including top-level keys outside the allowed ones, zettels without front matter tags and values outside the tag set; lint findings; missing or stale summaries and summaries whose name does not match their scope and period; invalid or reserved folder names; invalid project config or `zettel.toml`; missing `.gitattributes` or `.gitignore` lines; and claims that overlap between archives. It SHALL exit nonzero when it finds any.
+`zettel check` SHALL report, over every scope of every listed archive, without changing files or using the network: notes whose name, folder or front matter is wrong, including unknown keys, untagged zettels and values outside the tag set; lint findings; missing, stale or misnamed summaries; invalid or reserved folder names; invalid project config or `zettel.toml`; missing `.gitattributes` or `.gitignore` lines; and claims that overlap between archives. It SHALL exit nonzero when it finds any.
 
 #### Scenario: Problem found
 - **WHEN** a note has no description

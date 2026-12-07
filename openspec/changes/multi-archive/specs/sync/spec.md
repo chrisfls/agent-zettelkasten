@@ -20,7 +20,7 @@ The CLI SHALL keep both sides of note, topic and `project.toml` conflicts, take 
 - **THEN** the merge keeps one `desktop-2026-12-03.md` and the sync continues
 
 ### Requirement: Implicit Git setup
-Before committing, the CLI SHALL create the default archive's folder, run `git init -b master` when it is not a repository, and add missing lines to `.gitattributes` (LF line endings, `merge=union` for `*/zettels/**`, `*/topics/**` and `*/project.toml`) and `.gitignore` (`*/project.local.toml`) of the archive it writes. It SHALL print once that it created an archive. When `ZETTEL_REMOTE_URL` is set, it SHALL clone instead, as "Clone on first use" says. It MUST NOT create any other listed archive.
+Before committing, the CLI SHALL create the default archive's folder, run `git init -b master` when it is not a repository, and add missing lines to `.gitattributes` (LF line endings, `merge=union` for `*/zettels/**`, `*/topics/**` and `*/project.toml`) and `.gitignore` (`*/project.local.toml`) of the archive it writes. It SHALL print once that it created an archive. With `ZETTEL_REMOTE_URL` set, it SHALL clone instead, as "Clone on first use" says. It MUST NOT create any other listed archive.
 
 #### Scenario: First note on a new machine
 - **WHEN** `zettel new` runs, the archive folder does not exist and `ZETTEL_REMOTE_URL` is unset

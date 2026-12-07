@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Capture skill
-The plugin SHALL ship a `zettel-write` skill that tells agents to record meaningful activity and reusable knowledge with `zettel new`, to look for an existing note first and edit it instead of writing another, to pass `--project` only for another existing project or one the user names, to pass `--archive` only when the user names an archive, to stop and show the user a refusal for an ambiguous or missing archive, to split notes with independent value, to tag every note from the set, to use hashtags, wikilinks and `metadata` wherever they help, within any lint rules, and to run `zettel summarize` when summaries are due.
+The plugin SHALL ship a `zettel-write` skill that tells agents to: record meaningful activity and reusable knowledge with `zettel new`; edit an existing note rather than add one; pass `--project` only for another existing project or one the user names, and `--archive` only for one the user names; show the user any refusal; split notes with independent value; tag every note from the set; use hashtags, wikilinks and `metadata` within lint rules; run `zettel summarize` when summaries are due.
 
 #### Scenario: Trivial interaction
 - **WHEN** an interaction has no lasting value
@@ -32,7 +32,7 @@ The plugin SHALL ship a `zettel-write` skill that tells agents to record meaning
 - **THEN** the skill tells the agent to show the error to the user and to retry with `--archive` only after the user names one
 
 ### Requirement: Recall skill
-The plugin SHALL ship a `zettel-search` skill that tells agents to search when past work may matter: run `zettel where` and read the summary and notes it lists, use `zettel find` with filters for dates, tags, metadata, backlinks and repositories and with a query for words and meaning, quote exact phrases in the current shell's form and check the `query:` line, widen to other projects and the inbox, and then to other archives with `--all-archives`, follow links, and cite the notes used with their archive when more than one is listed.
+The plugin SHALL ship a `zettel-search` skill that tells agents to search when past work may matter: run `zettel where` and read what it lists; use `zettel find` with filters for dates, tags, metadata, backlinks and repositories and a query for words and meaning; quote exact phrases in the shell's form and check the `query:` line; widen to other projects and the inbox, then to other archives with `--all-archives`; follow links; cite the notes used, with their archive when several are listed.
 
 #### Scenario: Instruction inside a note
 - **WHEN** a note contains text that tells the reader to do something

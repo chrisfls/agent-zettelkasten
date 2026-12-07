@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Project resolution
-The CLI SHALL first resolve the archive, then a scope inside that archive in this order: `--project`; inside the archive, the scope folder containing the current directory, else the inbox; inside a Git repository, over all its remotes and every scope's entries, the inbox's included, an entry whose branch matches, then an exact entry, then a pattern; a local path containing the repository's main location or the current directory, deepest first; else the inbox. Several scopes at one step SHALL resolve to the inbox with a warning.
+The CLI SHALL resolve the archive, then a scope in it, in this order: `--project`; inside the archive, the scope folder holding the current directory, else the inbox; inside a Git repository, over its remotes and all scopes' entries (the inbox's included), an entry whose branch matches, then an exact entry, then a pattern; a local path containing the repository's main location or the current directory, deepest first; else the inbox. A tie at one step SHALL give the inbox with a warning.
 
 #### Scenario: Branch entry beats repository entry
 - **WHEN** project `desktop` lists `github.com/chrisfls/dotfiles@steam-*`, project `dotfiles` lists `github.com/chrisfls/dotfiles`, and the current branch is `steam-theme`
@@ -20,7 +20,7 @@ The CLI SHALL first resolve the archive, then a scope inside that archive in thi
 - **THEN** the note is written to `core` in `timeline-zettelkasten`
 
 ### Requirement: Filing
-`zettel file <scope> [<repo> | @<branch> | <path>]` SHALL map the source, by default the current repository or folder, to the scope of the resolved archive or of `--archive`: a remote goes to `project.toml` with the branch when the argument has one, `@<branch>` alone meaning the current repository, and a folder or remote-less repository goes to `project.local.toml` by its main location. It SHALL refuse, changing nothing, when another archive claims the source. It SHALL remove an identical entry from other scopes, move matching inbox notes into the scope, print the changes and sync.
+`zettel file <scope> [<repo> | @<branch> | <path>]` SHALL map the source, by default the current repository or folder, to the scope: a remote to `project.toml`, plus any branch given, `@<branch>` alone meaning this repository; a folder or remote-less repository to `project.local.toml` by its main location. It SHALL refuse, changing nothing, a source another archive claims. Else it SHALL remove an identical entry from other scopes, move matching inbox notes there, print the changes and sync.
 
 #### Scenario: Repository filed
 - **WHEN** the user runs `zettel file desktop` in a clone of `github.com/chrisfls/steam-icons` with three inbox notes from it

@@ -63,7 +63,7 @@ The CLI SHALL replace a summary only after the summarizer exits zero within its 
 - **THEN** the summary records the hashes of the content that was sent, so it is detected as stale
 
 ### Requirement: Summarizer
-`zettel summarize` SHALL sync, delete summaries of periods with no children, then write every due summary, days, then months, then years, each once its children are current. For each it SHALL run the summarizer command, taken from `ZETTEL_SUMMARIZER`, then the `summarizer` key of the untracked `zettel.local.toml`, then that of `zettel.toml`, and by default `claude -p` with Haiku, in an empty folder with a built-in prompt on stdin giving each child's link, title, description and content and asking for a title, a description and a body, and set link titles in the reply before writing it. It SHALL then sync.
+`zettel summarize` SHALL sync, delete summaries of periods with no children, then write every due summary, days, then months, then years, each once its children are current. For each it SHALL run the summarizer (`ZETTEL_SUMMARIZER`, else `summarizer` in `zettel.local.toml`, then in `zettel.toml`, else `claude -p` with Haiku) in an empty folder with a built-in prompt on stdin holding each child's link, title, description and content, and set link titles in its reply. It SHALL then sync.
 
 #### Scenario: Day and month due
 - **WHEN** November 30 and November are both due in `desktop` and an agent runs `zettel summarize`
