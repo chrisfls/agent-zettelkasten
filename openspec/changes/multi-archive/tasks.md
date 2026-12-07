@@ -28,8 +28,8 @@
 
 ## 5. Skills
 
-- [ ] 5.1 Update `skills/zettel-write/SKILL.md` for the `archive:` line, the refusal, and `--archive` only when the user names an archive. Verify that each "Capture skill" scenario in the delta spec has a matching instruction.
-- [ ] 5.2 Update `skills/zettel-search/SKILL.md` to widen to `--all-archives` and to cite the archive when more than one is listed. Verify the same way against the "Recall skill" scenarios.
+- [x] 5.1 Update `skills/zettel-write/SKILL.md` for the `archive:` line, the refusal, and `--archive` only when the user names an archive. Verify that each "Capture skill" scenario in the delta spec has a matching instruction.
+- [x] 5.2 Update `skills/zettel-search/SKILL.md` to widen to `--all-archives` and to cite the archive when more than one is listed. Verify the same way against the "Recall skill" scenarios.
 
 ## 6. Release
 

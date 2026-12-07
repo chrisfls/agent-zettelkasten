@@ -30,7 +30,7 @@ NOTE
 
 In PowerShell, write the body to a temporary UTF-8 file outside the repository and pass `--file <path>`, because piping can corrupt non-ASCII text.
 
-The command prints the note's path, then the project it went to and why, then any warnings. It saves, commits and syncs; if syncing fails, the note is safe and a later sync sends it.
+The command prints the note's path, then the project it went to and why, then any warnings. When `ZETTEL_HOME` lists several archives, it first prints an `archive:` line with the archive it used and why. It saves, commits and syncs; if syncing fails, the note is safe and a later sync sends it.
 
 - Write for an agent with no access to this conversation: name the project, paths, versions and reasons.
 - Record activity (what was done, decided, found) and knowledge (what is reusable). Write two linked notes when each has value alone.
@@ -82,6 +82,10 @@ Link notes by bare ID and topics by name, or by the full path from the archive r
 ## Projects and filing
 
 A note goes to the project the current folder resolves to. Pass `--project <name>` only when the note belongs to another existing project, or the user names one; `inbox` is always valid. Never invent a project name.
+
+When `ZETTEL_HOME` lists several archives, the note goes to the archive this folder resolves to. Pass `--archive <name>` only when the user names an archive. With `--archive`, `--project` names a project of that archive.
+
+When `zettel new` or `zettel file` refuses, show the error to the user and do not work around it. If two archives claim this repository or folder, retry with `--archive` only after the user names one.
 
 When `zettel new` or `zettel where` suggests filing this repository or folder, show the suggestion to the user. Run the `zettel file …` command it gives only after they agree, or `zettel file inbox` when they want it left unfiled.
 
