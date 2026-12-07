@@ -194,15 +194,17 @@ A command picks its project in this order:
 
 Two projects matching at one step is a warning, and the note goes to the inbox. When a repository is in no project, `new` and `where` suggest where it likely belongs.
 
+With several archives, a command first picks the archive, then the project inside it. The archive is the one `--archive <name>` names, else the one you are in, else the one whose entries match the repository or folder, in steps 3 and 4 above, else the default archive. `--project` names a project of that archive only. When two archives match at one step, `new` and `file` refuse and name both claims; `find` and `where` warn and use the default archive. `new` and `file` also refuse while a listed archive is missing, because its entries are unknown, and `file` refuses a repository or folder that another archive claims.
+
 `zettel file <project> [<repo> | @<branch> | <path>]` adds the current repository or folder, or the one given, to a project, creating it if new, and removes it from any other. It then moves inbox notes whose `repo` the project now claims. `zettel file inbox` keeps a repository in the inbox on purpose and stops the suggestions. Removing an entry is a hand edit.
 
 ## Commands
 
 ```text
-zettel new --title <t> --description <d> --tag <tag>... [--meta k=v]... [--file f] [--project p]
-zettel find [<query>...] [--date d] [--tag t]... [--meta k[=v]]... [--links-to x] [--repo r] [--project p | --all]
-zettel where
-zettel file <project> [<repo> | @<branch> | <path>]
+zettel new --title <t> --description <d> --tag <tag>... [--meta k=v]... [--file f] [--project p] [--archive a]
+zettel find [<query>...] [--date d] [--tag t]... [--meta k[=v]]... [--links-to x] [--repo r] [--project p | --all] [--archive a]
+zettel where [--archive a]
+zettel file <project> [<repo> | @<branch> | <path>] [--archive a]
 zettel sync
 zettel summarize
 zettel check
@@ -212,6 +214,7 @@ zettel check
 - `find` lists notes newest first, or ranked when given a query. Quoted phrases must appear exactly; the `query:` line shows how the query was read. `find <id>` lists notes like that one. Dates are local days, months or years, with `..` for ranges.
 - `where` prints the current project, its latest summary and notes, the tag set, the hashtags and metadata keys in use, and the lint rules.
 - `check` reports problems anywhere in the archive and exits nonzero.
+- With several archives, `new`, `find`, `where` and `file` print an `archive:` line with the archive's name, its folder and why it was chosen.
 
 `--help` after any command prints the usage.
 

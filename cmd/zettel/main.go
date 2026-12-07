@@ -18,13 +18,13 @@ const version = "0.6.0"
 
 const usage = `usage: zettel <command>
 
-  new --title <text> --description <text> --tag <tag>... [--meta <key>=<value>]... [--file <f>] [--project <p>]
+  new --title <text> --description <text> --tag <tag>... [--meta <key>=<value>]... [--file <f>] [--project <p>] [--archive <a>]
         create a note in the project this folder resolves to; the body comes from stdin or a file
-  find [<query>...] [--date <d>] [--tag <t>]... [--meta <k>[=<v>]]... [--links-to <x>] [--repo <r>] [--project <p> | --all]
+  find [<query>...] [--date <d>] [--tag <t>]... [--meta <k>[=<v>]]... [--links-to <x>] [--repo <r>] [--project <p> | --all] [--archive <a>]
         list notes, newest first, or ranked by a query; "quoted phrases" must appear
-  where
+  where [--archive <a>]
         show this folder's project, its latest notes, the tags, hashtags and metadata keys in use
-  file <project> [<repo> | @<branch> | <path>]
+  file <project> [<repo> | @<branch> | <path>] [--archive <a>]
         map this repository or folder, or the one given, to a project, creating it if new
   sync
         tidy, commit, merge and push
@@ -36,7 +36,8 @@ const usage = `usage: zettel <command>
 
 The archive is ZETTEL_HOME, or zettelkasten in your Documents folder; it is
 created on first use. ZETTEL_HOME can list several archives, separated as in
-PATH; the first is the default and the only one created.
+PATH; the first is the default and the only one created. A command picks the
+archive this folder resolves to, or the one --archive names.
 
 summarize runs ZETTEL_SUMMARIZER, or
 ` + defaultSummarizer + `,
