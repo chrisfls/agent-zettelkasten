@@ -15,7 +15,8 @@ import (
 	"time"
 
 	"go.yaml.in/yaml/v3"
-	_ "modernc.org/sqlite"
+	"modernc.org/sqlite"
+	sqlite3 "modernc.org/sqlite/lib"
 )
 
 // indexVersion is the schema's PRAGMA user_version; any other value rebuilds.
@@ -121,8 +122,9 @@ func (a archive) openIndexFile() (*index, error) {
 	}
 	file := filepath.Join(dir, "index.db")
 	ix, err := openIndexDB(a, file, false)
-	if err == nil {
-		return ix, nil
+	var sqliteErr *sqlite.Error
+	if err == nil || errors.As(err, &sqliteErr) && sqliteErr.Code()&0xff == sqlite3.SQLITE_BUSY {
+		return ix, err // busy: another process holds it, so keep the file
 	}
 	// Corrupt or unreadable: start over once.
 	for _, suffix := range []string{"", "-wal", "-shm"} {
@@ -176,6 +178,11 @@ func (ix *index) migrate() error {
 		return fmt.Errorf("index version %d, want %d", v, indexVersion)
 	}
 	return ix.update(func(tx *sql.Conn) error {
+		// Another process may have created the schema while this one waited
+		// for the lock.
+		if err := tx.QueryRowContext(context.Background(), "SELECT count(*) FROM sqlite_schema").Scan(&tables); err != nil || tables > 0 {
+			return err
+		}
 		if _, err := tx.ExecContext(context.Background(), indexSchema); err != nil {
 			return err
 		}
