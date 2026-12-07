@@ -618,10 +618,20 @@ func splitCommand(line string) ([]string, error) {
 	return args, nil
 }
 
-// checkSummaries reports summaries without a summary line or reference list.
+// checkSummaries reports summaries without a summary line or reference
+// list, and summaries with an old name.
 func (s scope) checkSummaries() []string {
 	var problems []string
 	for level := range levels {
+		files, err := s.summaryFiles(level)
+		if err != nil {
+			return append(problems, err.Error())
+		}
+		for _, f := range files {
+			if t, _ := summaryTime(level, filepath.Base(f)); f != s.summaryPath(period{level, t}) {
+				problems = append(problems, s.archive.rel(f)+": old summary name, the next sync renames it")
+			}
+		}
 		ps, err := s.periods(level)
 		if err != nil {
 			return append(problems, err.Error())

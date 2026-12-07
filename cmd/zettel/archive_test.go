@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -62,6 +63,18 @@ func TestCheckReportsTheOldDateFolders(t *testing.T) {
 	problems, notes, err := a.check()
 	if err != nil || notes != 0 || len(problems) != 1 || problems[0] != rel+": name or folder does not match a UTC timestamp" {
 		t.Errorf("problems = %v, notes = %d, %v", problems, notes, err)
+	}
+}
+
+func TestCheckReportsOldSummaryNames(t *testing.T) {
+	a := userArchive(t.TempDir())
+	old := "desktop/summaries/monthly/2026/2026-11.md"
+	write(t, filepath.Join(a.dir, old), "x\n")
+	write(t, filepath.Join(a.dir, "desktop/summaries/monthly/2026/desktop-2026-10.md"), "x\n")
+	problems, _, err := a.check()
+	want := old + ": old summary name, the next sync renames it"
+	if err != nil || !slices.Contains(problems, want) || slices.ContainsFunc(problems, func(p string) bool { return strings.Contains(p, "2026-10.md: old") }) {
+		t.Errorf("problems = %q, %v", problems, err)
 	}
 }
 

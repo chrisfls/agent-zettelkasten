@@ -93,9 +93,9 @@ Topics are yours alone: agents link to them but never write them.
     project.toml              repos = [...], synced
     project.local.toml        paths = [...], this machine only
     zettels/yyyy/yyyy-mm/yyyy-mm-dd/<id>.md
-    summaries/daily/yyyy/yyyy-mm/yyyy-mm-dd.md
-    summaries/monthly/yyyy/yyyy-mm.md
-    summaries/yearly/yyyy.md
+    summaries/daily/yyyy/yyyy-mm/<scope>-yyyy-mm-dd.md
+    summaries/monthly/yyyy/<scope>-yyyy-mm.md
+    summaries/yearly/<scope>-yyyy.md
     topics/<name>.md          written only by you
 ```
 
@@ -221,7 +221,7 @@ Search uses an index in `.git/zettel/index.db`. It is disposable: never committe
 - [[20261203T155100123Z|picom blur hides Steam's popup menus]] `a1b2c3d4e5f6`
 ```
 
-A summary is rewritten only when that list no longer matches its sources, so the model runs only for what changed; `git cat-file -p a1b2c3d4e5f6` shows what was summarized. Summaries of days and months are linked by their full path, since days repeat across projects. A rewrite keeps the summary's `metadata`.
+A summary is rewritten only when that list no longer matches its sources, so the model runs only for what changed; `git cat-file -p a1b2c3d4e5f6` shows what was summarized. A summary is named after its project and period, such as `desktop-2026-11-30.md`, so its parent links it by name; `sync` renames summaries from before 0.7.0, and `check` lists them until then. A rewrite keeps the summary's `metadata`.
 
 The summarizer is `claude -p --safe-mode --tools "" --no-session-persistence --model haiku`, run in an empty folder with the prompt on stdin. To use another command that reads a prompt on stdin, such as `codex exec`, set `summarizer` in `zettel.local.toml` for this machine, or in `zettel.toml` for every machine:
 
