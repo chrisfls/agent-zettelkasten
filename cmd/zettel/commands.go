@@ -60,16 +60,17 @@ func parseInterleaved(flags *flag.FlagSet, args []string) ([]string, error) {
 }
 
 // newNote is `zettel new`.
-func newNote(a archive, dir string, args []string) error {
+func newNote(archives []archive, dir string, args []string) error {
 	flags := flag.NewFlagSet("new", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	var title, description, file, project string
+	var title, description, file, project, archiveName string
 	var meta, tags repeated
 	flags.StringVar(&title, "title", "", "a short statement of the note's point")
 	flags.StringVar(&description, "description", "", "one line that summarizes the note")
 	flags.StringVar(&description, "summary", "", "the v0.3 name of --description")
 	flags.StringVar(&file, "file", "", "read the body from a UTF-8 file")
 	flags.StringVar(&project, "project", "", "write to this project, or inbox")
+	flags.StringVar(&archiveName, "archive", "", "write to this archive")
 	flags.Var(&tags, "tag", "a tag from the set, repeatable")
 	flags.Var(&meta, "meta", "set a metadata key: <key>=<value>, repeatable")
 	if err := flags.Parse(args); err != nil {
@@ -93,16 +94,21 @@ func newNote(a archive, dir string, args []string) error {
 	if err != nil {
 		return err
 	}
-	r, err := a.resolve(dir, project)
+	list, err := namedArchive(archives, archiveName)
 	if err != nil {
 		return err
 	}
+	r, err := resolveIn(list, dir, project)
+	if err != nil {
+		return err
+	}
+	a := r.scope.archive
 	body, err := readBody(file)
 	if err != nil {
 		return err
 	}
 	fm := frontMatter{title: strings.TrimSpace(clean(title)), description: strings.TrimSpace(clean(description)), tags: tagList}
-	fm.repo = a.noteRepoFor(r, dir)
+	fm.repo = noteRepoFor(list, r, dir)
 	if metadata.text != "" {
 		fm.blocks = []block{metadata}
 	}
@@ -135,11 +141,11 @@ func newNote(a archive, dir string, args []string) error {
 // noteRepoFor is the `repo` key for a note written to r's scope from dir:
 // none inside the archive, or when the repository's entries or paths give
 // it to another scope.
-func (a archive) noteRepoFor(r resolution, dir string) string {
+func noteRepoFor(archives []archive, r resolution, dir string) string {
 	natural := r
 	if r.step == stepFlag {
 		var err error
-		if natural, err = a.resolve(dir, ""); err != nil {
+		if natural, err = resolveIn(archives, dir, ""); err != nil {
 			return ""
 		}
 		if (natural.step == stepRepo || natural.step == stepPath) && natural.scope.name != r.scope.name {
@@ -147,6 +153,21 @@ func (a archive) noteRepoFor(r resolution, dir string) string {
 		}
 	}
 	return natural.repoValue()
+}
+
+// namedArchive narrows archives to the one --archive names, if any.
+func namedArchive(archives []archive, name string) ([]archive, error) {
+	if name == "" {
+		return archives, nil
+	}
+	var names []string
+	for _, a := range archives {
+		if a.name() == name {
+			return []archive{a}, nil
+		}
+		names = append(names, a.name())
+	}
+	return nil, fmt.Errorf("no archive is named %s; the archives are %s", name, joinNames(names))
 }
 
 // readFirst syncs before a read, fetching at most once a minute, and warns
@@ -207,28 +228,33 @@ func splitRepoArg(s string) (remote, branch string) {
 	return s, ""
 }
 
-// scopeChoice is the scopes a read covers and the line that says so.
-func (a archive) scopeChoice(dir, project string, all bool) (scopes []string, line string, r resolution, err error) {
+// scopeChoice is the archive a read covers, its scopes and the line that
+// says so.
+func scopeChoice(archives []archive, dir, project string, all bool) (a archive, scopes []string, line string, r resolution, err error) {
 	if all && project != "" {
-		return nil, "", r, errors.New("use --project or --all, not both")
+		return a, nil, "", r, errors.New("use --project or --all, not both")
 	}
+	if all && len(archives) == 1 {
+		return archives[0], nil, "every scope", r, nil
+	}
+	if r, err = resolveIn(archives, dir, project); err != nil {
+		return a, nil, "", r, err
+	}
+	a = r.scope.archive
 	if all {
-		return nil, "every scope", r, nil
-	}
-	if r, err = a.resolve(dir, project); err != nil {
-		return nil, "", r, err
+		return a, nil, "every scope", r, nil
 	}
 	if r.step == stepInbox {
-		return nil, "every scope, as this folder is in no project", r, nil
+		return a, nil, "every scope, as this folder is in no project", r, nil
 	}
-	return []string{r.scope.name}, r.scope.name, r, nil
+	return a, []string{r.scope.name}, r.scope.name, r, nil
 }
 
 // find is `zettel find`.
-func find(a archive, dir string, args []string) error {
+func find(archives []archive, dir string, args []string) error {
 	flags := flag.NewFlagSet("find", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	var date, linksTo, repo, project string
+	var date, linksTo, repo, project, archiveName string
 	var all bool
 	var tags, meta repeated
 	flags.StringVar(&date, "date", "", "a day, month or year, or a range with ..")
@@ -237,6 +263,7 @@ func find(a archive, dir string, args []string) error {
 	flags.StringVar(&linksTo, "links-to", "", "notes that link to this note or file")
 	flags.StringVar(&repo, "repo", "", "notes from repositories this entry or pattern matches")
 	flags.StringVar(&project, "project", "", "search this project, or inbox")
+	flags.StringVar(&archiveName, "archive", "", "search this archive")
 	flags.BoolVar(&all, "all", false, "search every scope")
 	words, err := parseInterleaved(flags, args)
 	if err != nil {
@@ -263,7 +290,11 @@ func find(a archive, dir string, args []string) error {
 			return value != "" && matchEntry(entry, r, b) != noMatch
 		}
 	}
-	scopes, scopeLine, _, err := a.scopeChoice(dir, project, all)
+	list, err := namedArchive(archives, archiveName)
+	if err != nil {
+		return err
+	}
+	a, scopes, scopeLine, _, err := scopeChoice(list, dir, project, all)
 	if err != nil {
 		return err
 	}
@@ -332,21 +363,31 @@ func printNote(path, id, title, description, snippet string) {
 }
 
 // whereCmd is `zettel where`.
-func whereCmd(a archive, dir string, args []string) error {
+func whereCmd(archives []archive, dir string, args []string) error {
 	flags := flag.NewFlagSet("where", flag.ContinueOnError)
 	flags.SetOutput(stderr)
+	archiveName := flags.String("archive", "", "show the project in this archive")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
 	if flags.NArg() > 0 {
 		return fmt.Errorf("unexpected argument %q", flags.Arg(0))
 	}
-	readFirst(a)
-	r, err := a.resolve(dir, "")
+	list, err := namedArchive(archives, *archiveName)
+	if err != nil {
+		return err
+	}
+	for i, a := range list {
+		if i == 0 || a.exists() {
+			readFirst(a)
+		}
+	}
+	r, err := resolveIn(list, dir, "")
 	if err != nil {
 		return err
 	}
 	s := r.scope
+	a := s.archive
 	fmt.Fprintf(stdout, "archive: %s\nscope: %s (%s), %s\n", a.dir, s.name, s.dir, r.reason)
 	if r.warning != "" {
 		warnf("%s", r.warning)
@@ -435,9 +476,10 @@ func latestFile(dir string) string {
 }
 
 // fileCmd is `zettel file <scope> [<repo> | @<branch> | <path>]`.
-func fileCmd(a archive, dir string, args []string) error {
+func fileCmd(archives []archive, dir string, args []string) error {
 	flags := flag.NewFlagSet("file", flag.ContinueOnError)
 	flags.SetOutput(stderr)
+	archiveName := flags.String("archive", "", "file into this archive")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -483,12 +525,23 @@ func fileCmd(a archive, dir string, args []string) error {
 		entry = filepath.Clean(entry)
 	}
 
+	named, err := namedArchive(archives, *archiveName)
+	if err != nil {
+		return err
+	}
+	a := named[0]
+	if len(named) > 1 {
+		r, err := resolveIn(named, dir, "")
+		if err != nil {
+			return err
+		}
+		a = r.scope.archive
+	}
 	var target scope
 	if name == inbox {
 		target = a.scope(inbox)
 	} else {
 		var warning string
-		var err error
 		if target, warning, err = a.createProject(name); err != nil {
 			return err
 		}

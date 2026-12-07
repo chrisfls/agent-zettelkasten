@@ -85,17 +85,17 @@ func run(command string, args []string) error {
 	if err != nil {
 		return err
 	}
-	a := archives[0]
 	switch command {
 	case "new":
-		return newNote(a, dir, args)
+		return newNote(archives, dir, args)
 	case "find":
-		return find(a, dir, args)
+		return find(archives, dir, args)
 	case "where":
-		return whereCmd(a, dir, args)
+		return whereCmd(archives, dir, args)
 	case "file":
-		return fileCmd(a, dir, args)
+		return fileCmd(archives, dir, args)
 	}
+	a := archives[0]
 	if len(args) > 0 {
 		return fmt.Errorf("unexpected argument %q", args[0])
 	}

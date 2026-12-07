@@ -46,7 +46,7 @@ func TestNewCommand(t *testing.T) {
 	repo := gitRepo(t, filepath.Join(w.work, "steam-twill"), "main", "origin=https://github.com/chrisfls/steam-twill.git")
 
 	out, errs := capture(t)
-	if err := newNote(w.a, repo, newArgs(t, "Mapped")); err != nil {
+	if err := newNote([]archive{w.a}, repo, newArgs(t, "Mapped")); err != nil {
 		t.Fatal(err)
 	}
 	path := strings.TrimSpace(out.String())
@@ -65,7 +65,7 @@ func TestNewCommand(t *testing.T) {
 
 	// Sent to the inbox from a mapped repository: no repo key.
 	out.Reset()
-	if err := newNote(w.a, repo, newArgs(t, "Sent", "--project", "inbox")); err != nil {
+	if err := newNote([]archive{w.a}, repo, newArgs(t, "Sent", "--project", "inbox")); err != nil {
 		t.Fatal(err)
 	}
 	if got := read(t, w.a, w.a.rel(strings.TrimSpace(out.String()))); strings.Contains(got, "repo:") {
@@ -74,7 +74,7 @@ func TestNewCommand(t *testing.T) {
 
 	// Unknown project: nothing written.
 	out.Reset()
-	err := newNote(w.a, repo, newArgs(t, "Typo", "--project", "desktp"))
+	err := newNote([]archive{w.a}, repo, newArgs(t, "Typo", "--project", "desktp"))
 	if err == nil || !strings.Contains(err.Error(), "desktop") || out.Len() != 0 {
 		t.Errorf("typo: %v %q", err, out)
 	}
@@ -83,7 +83,7 @@ func TestNewCommand(t *testing.T) {
 	other := gitRepo(t, filepath.Join(t.TempDir(), "scratch"), "main", "origin=git@example.com:me/scratch.git")
 	out.Reset()
 	errs.Reset()
-	if err := newNote(w.a, other, newArgs(t, "Unmapped")); err != nil {
+	if err := newNote([]archive{w.a}, other, newArgs(t, "Unmapped")); err != nil {
 		t.Fatal(err)
 	}
 	path = strings.TrimSpace(out.String())
@@ -96,7 +96,7 @@ func TestNewCommand(t *testing.T) {
 
 	// Another project from an unmapped repository keeps the repo key.
 	out.Reset()
-	if err := newNote(w.a, other, newArgs(t, "Elsewhere", "--project", "desktop")); err != nil {
+	if err := newNote([]archive{w.a}, other, newArgs(t, "Elsewhere", "--project", "desktop")); err != nil {
 		t.Fatal(err)
 	}
 	if got := read(t, w.a, w.a.rel(strings.TrimSpace(out.String()))); !strings.Contains(got, "repo: example.com/me/scratch@main") {
@@ -109,9 +109,65 @@ func TestNewCommand(t *testing.T) {
 		{"--title", "x", "--description", "y", "--tag", "steam", "--file", bodyFile(t, "b")},
 		{"--title", "", "--description", "y", "--tag", "waiting", "--file", bodyFile(t, "b")},
 	} {
-		if err := newNote(w.a, other, args); err == nil {
+		if err := newNote([]archive{w.a}, other, args); err == nil {
 			t.Errorf("accepted %q", args)
 		}
+	}
+}
+
+func TestArchiveFlag(t *testing.T) {
+	w := gitWorld(t)
+	b := secondArchive(t)
+	archives := []archive{w.a, b}
+	claimRepos(t, b, inbox, "github.com/timeline-holdings/*")
+	claimRepos(t, b, "core")
+	claimRepos(t, w.a, "core")
+	core := gitRepo(t, filepath.Join(w.work, "core"), "master", "origin=https://github.com/timeline-holdings/core.git")
+	out, _ := capture(t)
+	written := func(dir string, args ...string) string {
+		t.Helper()
+		out.Reset()
+		if err := newNote(archives, dir, newArgs(t, "Note", args...)); err != nil {
+			t.Fatal(err)
+		}
+		return strings.TrimSpace(out.String())
+	}
+
+	// --archive with --project, whatever the current folder.
+	if path := written(w.work, "--archive", "timeline-zettelkasten", "--project", "core"); !strings.HasPrefix(path, b.scope("core").dir+string(filepath.Separator)) {
+		t.Errorf("--archive --project: %s", path)
+	}
+	// --project alone looks in the archive the repository resolves to.
+	if path := written(core, "--project", "core"); !strings.HasPrefix(path, b.scope("core").dir+string(filepath.Separator)) {
+		t.Errorf("--project: %s", path)
+	}
+	// --archive picks the default archive's project of that name.
+	if path := written(core, "--archive", "archive", "--project", "core"); !strings.HasPrefix(path, w.a.scope("core").dir+string(filepath.Separator)) {
+		t.Errorf("--archive archive: %s", path)
+	}
+	out.Reset()
+	if err := find(archives, w.work, []string{"--archive", "timeline-zettelkasten", "--project", "core"}); err != nil || strings.Count(out.String(), "\ncore/zettels/") != 2 {
+		t.Errorf("find: %v %q", err, out)
+	}
+
+	// An unknown name lists the archives, and nothing is written.
+	commands := map[string]func([]archive, string, []string) error{"new": newNote, "find": find, "where": whereCmd, "file": fileCmd}
+	for name, command := range commands {
+		out.Reset()
+		args := []string{"--archive", "timeline"}
+		switch name {
+		case "new":
+			args = newArgs(t, "Lost", args...)
+		case "file":
+			args = append(args, "scratch")
+		}
+		err := command(archives, w.work, args)
+		if err == nil || !strings.Contains(err.Error(), "the archives are archive and timeline-zettelkasten") || out.Len() != 0 {
+			t.Errorf("%s --archive timeline: %v %q", name, err, out)
+		}
+	}
+	if _, err := os.Stat(w.a.scope("scratch").dir); err == nil {
+		t.Error("file created a project for an unknown archive")
 	}
 }
 
@@ -175,7 +231,7 @@ func TestSplitRepoArg(t *testing.T) {
 func findOut(t *testing.T, w projectWorld, dir string, args ...string) string {
 	t.Helper()
 	out, _ := capture(t)
-	if err := find(w.a, dir, args); err != nil {
+	if err := find([]archive{w.a}, dir, args); err != nil {
 		t.Fatalf("find %q: %v", args, err)
 	}
 	return out.String()
@@ -227,10 +283,10 @@ func TestFindCommand(t *testing.T) {
 		t.Errorf("no project %q", got)
 	}
 	capture(t)
-	if err := find(w.a, w.work, []string{"20991231T000000000Z"}); err == nil {
+	if err := find([]archive{w.a}, w.work, []string{"20991231T000000000Z"}); err == nil {
 		t.Error("unknown ID accepted")
 	}
-	if err := find(w.a, w.work, []string{"--date", "soon"}); err == nil {
+	if err := find([]archive{w.a}, w.work, []string{"--date", "soon"}); err == nil {
 		t.Error("bad date accepted")
 	}
 }
@@ -264,7 +320,7 @@ func TestWhereCommand(t *testing.T) {
 	write(t, filepath.Join(w.a.dir, "desktop/summaries/monthly/2026/desktop-2026-11.md"), "x\n")
 	write(t, filepath.Join(w.a.dir, configFile), "[lint]\ntags = [\"steam\"]\n")
 	out, errs := capture(t)
-	if err := whereCmd(w.a, w.work, nil); err != nil {
+	if err := whereCmd([]archive{w.a}, w.work, nil); err != nil {
 		t.Fatal(err)
 	}
 	got := out.String()
@@ -275,7 +331,7 @@ func TestWhereCommand(t *testing.T) {
 		}
 	}
 	out.Reset()
-	if err := whereCmd(w.a, t.TempDir(), nil); err != nil {
+	if err := whereCmd([]archive{w.a}, t.TempDir(), nil); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(out.String(), "scope: inbox") || !strings.Contains(errs.String(), "file it: zettel file") {
@@ -288,12 +344,12 @@ func TestFileCommand(t *testing.T) {
 	icons := gitRepo(t, filepath.Join(w.work, "steam-icons"), "main", "origin=https://github.com/chrisfls/steam-icons")
 	capture(t)
 	for i := range 3 {
-		if err := newNote(w.a, icons, newArgs(t, "Icon note "+string(rune('a'+i)))); err != nil {
+		if err := newNote([]archive{w.a}, icons, newArgs(t, "Icon note "+string(rune('a'+i)))); err != nil {
 			t.Fatal(err)
 		}
 	}
 	out, _ := capture(t)
-	if err := fileCmd(w.a, icons, []string{"desktop"}); err != nil {
+	if err := fileCmd([]archive{w.a}, icons, []string{"desktop"}); err != nil {
 		t.Fatal(err)
 	}
 	cfg, _ := w.a.scope("desktop").loadProject()
@@ -308,7 +364,7 @@ func TestFileCommand(t *testing.T) {
 	}
 
 	// Moved between projects; notes stay.
-	if err := fileCmd(w.a, w.work, []string{"steam", "https://github.com/chrisfls/steam-icons.git"}); err != nil {
+	if err := fileCmd([]archive{w.a}, w.work, []string{"steam", "https://github.com/chrisfls/steam-icons.git"}); err != nil {
 		t.Fatal(err)
 	}
 	cfg, _ = w.a.scope("desktop").loadProject()
@@ -319,14 +375,14 @@ func TestFileCommand(t *testing.T) {
 
 	// Some branches only, and kept in the inbox.
 	dot := gitRepo(t, filepath.Join(w.work, "dotfiles"), "steam-theme", "origin=git@github.com:chrisfls/dotfiles.git")
-	if err := fileCmd(w.a, dot, []string{"desktop", "@steam-*"}); err != nil {
+	if err := fileCmd([]archive{w.a}, dot, []string{"desktop", "@steam-*"}); err != nil {
 		t.Fatal(err)
 	}
 	if cfg, _ = w.a.scope("desktop").loadProject(); len(cfg.repos) != 1 || cfg.repos[0] != "github.com/chrisfls/dotfiles@steam-*" {
 		t.Errorf("branch: %v", cfg.repos)
 	}
 	scratch := gitRepo(t, filepath.Join(w.work, "scratch"), "main", "origin=https://github.com/chrisfls/scratch")
-	if err := fileCmd(w.a, scratch, []string{"inbox"}); err != nil {
+	if err := fileCmd([]archive{w.a}, scratch, []string{"inbox"}); err != nil {
 		t.Fatal(err)
 	}
 	if r := w.resolve(t, scratch); r.scope.name != inbox || r.step != stepRepo {
@@ -337,13 +393,13 @@ func TestFileCommand(t *testing.T) {
 	notes := filepath.Join(w.work, "notes")
 	os.MkdirAll(notes, 0o755)
 	_, errs := capture(t)
-	if err := fileCmd(w.a, w.work, []string{"desktp", notes}); err != nil {
+	if err := fileCmd([]archive{w.a}, w.work, []string{"desktp", notes}); err != nil {
 		t.Fatal(err)
 	}
 	if local, _ := w.a.scope("desktp").loadProject(); len(local.paths) != 1 || !strings.Contains(errs.String(), "desktop") {
 		t.Errorf("path: %v %q", local.paths, errs)
 	}
-	if err := fileCmd(w.a, w.work, []string{"Bad Name"}); err == nil {
+	if err := fileCmd([]archive{w.a}, w.work, []string{"Bad Name"}); err == nil {
 		t.Error("bad name accepted")
 	}
 }

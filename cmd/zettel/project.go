@@ -304,12 +304,6 @@ func (r resolution) repoValue() string {
 	return repoValue(r.remote, r.repo.branch)
 }
 
-// resolve finds the scope for a command run in dir, per the design's order.
-// Only an unknown --project is an error.
-func (a archive) resolve(dir, project string) (resolution, error) {
-	return resolveIn([]archive{a}, dir, project)
-}
-
 // resolveIn runs the resolution steps over the scopes of every archive
 // that exists, the default first. A tie across archives resolves in the
 // default archive alone and sets ambiguous. --project looks only inside the

@@ -261,6 +261,11 @@ func TestSuggestions(t *testing.T) {
 }
 
 // secondArchive adds an archive named timeline-zettelkasten to a gitWorld.
+// resolve resolves over a alone.
+func (a archive) resolve(dir, project string) (resolution, error) {
+	return resolveIn([]archive{a}, dir, project)
+}
+
 func secondArchive(t *testing.T) archive {
 	t.Helper()
 	b := userArchive(filepath.Join(t.TempDir(), "timeline-zettelkasten"))
