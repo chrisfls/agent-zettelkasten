@@ -69,7 +69,7 @@ A failure shows as an Amp notification. The wrapper sets these defaults. A value
 | Variable | Orb default |
 |---|---|
 | `ZETTEL_HOME` | `~/zettelkasten`, one archive |
-| `ZETTEL_REMOTE_URL` | `https://github.com/chrisfls/zettelkasten.git` |
+| `ZETTEL_REMOTE_URL` | `https://github.com/chrisfls/timeline-zettelkasten.git` |
 | `ZETTEL_REQUIRE_PUSH` | `1`, so a write that does not reach GitHub exits with an error |
 | `ZETTEL_SUMMARIZER` | `amp -x -m low` |
 

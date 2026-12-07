@@ -15,7 +15,7 @@ const RELEASES = "chrisfls/agent-zettelkasten"
 // Defaults for the agent's shell. A value already in the environment, such as
 // one from Amp settings that arrives through ~/.env, wins.
 const DEFAULTS = `: "\${ZETTEL_HOME:=$HOME/zettelkasten}"
-: "\${ZETTEL_REMOTE_URL:=https://github.com/chrisfls/zettelkasten.git}"
+: "\${ZETTEL_REMOTE_URL:=https://github.com/chrisfls/timeline-zettelkasten.git}"
 : "\${ZETTEL_REQUIRE_PUSH:=1}"
 : "\${ZETTEL_SUMMARIZER:=amp -x -m low}"
 export ZETTEL_HOME ZETTEL_REMOTE_URL ZETTEL_REQUIRE_PUSH ZETTEL_SUMMARIZER`
