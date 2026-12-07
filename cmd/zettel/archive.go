@@ -26,37 +26,71 @@ func userArchive(dir string) archive {
 	return archive{dir: dir, gitDir: filepath.Join(dir, ".git")}
 }
 
-// openUserArchive returns the archive. On first use it clones
-// ZETTEL_REMOTE_URL when that is set, and creates an empty archive otherwise.
-func openUserArchive() (archive, error) {
-	dir, err := archiveDir()
+// name is the archive's folder name, which `--archive` takes.
+func (a archive) name() string { return filepath.Base(a.dir) }
+
+// exists reports whether the archive's folder is a Git repository.
+func (a archive) exists() bool {
+	_, err := os.Stat(a.gitDir)
+	return err == nil
+}
+
+// openUserArchives returns the archives that ZETTEL_HOME lists, the default
+// first. On first use it clones ZETTEL_REMOTE_URL into the default archive
+// when that is set, and creates an empty one otherwise. It never creates the
+// others.
+func openUserArchives() ([]archive, error) {
+	dirs, err := archiveDirs()
 	if err != nil {
-		return archive{}, err
+		return nil, err
 	}
-	if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil {
+	archives := make([]archive, len(dirs))
+	seen := map[string]string{}
+	for i, dir := range dirs {
+		archives[i] = userArchive(dir)
+		name := archives[i].name()
+		if other, ok := seen[name]; ok {
+			return nil, fmt.Errorf("ZETTEL_HOME lists two archives named %s, %s and %s; rename one folder", name, other, dir)
+		}
+		seen[name] = dir
+	}
+	if a := archives[0]; !a.exists() {
 		remote := os.Getenv("ZETTEL_REMOTE_URL")
-		if err := initArchive(dir, remote); err != nil {
-			return archive{}, err
+		if err := initArchive(a.dir, remote); err != nil {
+			return nil, err
 		}
 		if remote != "" {
 			shown, _ := redact(remote)
-			fmt.Fprintln(stderr, "zettel: cloned "+shown+" into "+dir)
+			fmt.Fprintln(stderr, "zettel: cloned "+shown+" into "+a.dir)
 		} else {
-			fmt.Fprintln(stderr, "zettel: created an archive at "+dir+"; add a remote with `git remote add origin <url>` to sync it")
+			fmt.Fprintln(stderr, "zettel: created an archive at "+a.dir+"; add a remote with `git remote add origin <url>` to sync it")
 		}
 	}
-	return userArchive(dir), nil
+	return archives, nil
 }
 
-func archiveDir() (string, error) {
-	if dir := os.Getenv("ZETTEL_HOME"); dir != "" {
-		return filepath.Abs(dir)
+// archiveDirs returns the folders that ZETTEL_HOME lists, split like PATH,
+// else Documents/zettelkasten.
+func archiveDirs() ([]string, error) {
+	var dirs []string
+	for _, entry := range filepath.SplitList(os.Getenv("ZETTEL_HOME")) {
+		if entry == "" {
+			continue
+		}
+		dir, err := filepath.Abs(entry)
+		if err != nil {
+			return nil, err
+		}
+		dirs = append(dirs, dir)
+	}
+	if len(dirs) > 0 {
+		return dirs, nil
 	}
 	docs, err := documentsDir()
 	if err != nil {
-		return "", fmt.Errorf("cannot find the Documents folder; set ZETTEL_HOME: %w", err)
+		return nil, fmt.Errorf("cannot find the Documents folder; set ZETTEL_HOME: %w", err)
 	}
-	return filepath.Join(docs, "zettelkasten"), nil
+	return []string{filepath.Join(docs, "zettelkasten")}, nil
 }
 
 func formatID(t time.Time) string {

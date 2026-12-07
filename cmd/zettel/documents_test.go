@@ -2,6 +2,7 @@ package main
 
 import (
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -25,7 +26,7 @@ func TestDefaultArchiveIsInDocuments(t *testing.T) {
 	if err != nil || !filepath.IsAbs(docs) {
 		t.Fatalf("documents = %q, %v", docs, err)
 	}
-	if dir, _ := archiveDir(); dir != filepath.Join(docs, "zettelkasten") {
-		t.Errorf("archive = %q", dir)
+	if dirs, _ := archiveDirs(); !slices.Equal(dirs, []string{filepath.Join(docs, "zettelkasten")}) {
+		t.Errorf("archives = %q", dirs)
 	}
 }

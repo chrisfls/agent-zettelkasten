@@ -172,6 +172,75 @@ func bareRemote(t *testing.T) string {
 	return remote
 }
 
+// homeList sets ZETTEL_HOME to entries joined by the platform's separator.
+func homeList(t *testing.T, entries ...string) {
+	t.Helper()
+	t.Setenv("ZETTEL_HOME", strings.Join(entries, string(os.PathListSeparator)))
+	t.Setenv("ZETTEL_REMOTE_URL", "")
+	t.Setenv("GIT_CONFIG_GLOBAL", writeGitConfig(t))
+}
+
+func archiveNames(archives []archive) string {
+	var names []string
+	for _, a := range archives {
+		names = append(names, a.name())
+	}
+	return strings.Join(names, ",")
+}
+
+func TestArchiveList(t *testing.T) {
+	root := t.TempDir()
+	first, second := filepath.Join(root, "zettelkasten"), filepath.Join(root, "timeline-zettelkasten")
+	if err := initArchive(second, ""); err != nil {
+		t.Fatal(err)
+	}
+	for _, entries := range [][]string{{first, second}, {"", first, "", second, ""}} {
+		homeList(t, entries...)
+		archives, err := openUserArchives()
+		if err != nil || archiveNames(archives) != "zettelkasten,timeline-zettelkasten" || archives[0].dir != first || archives[1].dir != second {
+			t.Errorf("%q: %v, %v", entries, archives, err)
+		}
+		if !archives[0].exists() || !archives[1].exists() {
+			t.Errorf("%q: not both archives exist", entries)
+		}
+	}
+}
+
+func TestArchiveListOfOne(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "notes")
+	homeList(t, dir)
+	archives, err := openUserArchives()
+	if err != nil || len(archives) != 1 || archives[0].dir != dir || !archives[0].exists() {
+		t.Errorf("%v, %v", archives, err)
+	}
+}
+
+func TestArchiveListWithTheSameNameTwice(t *testing.T) {
+	root := t.TempDir()
+	a, b := filepath.Join(root, "a", "zettelkasten"), filepath.Join(root, "b", "zettelkasten")
+	homeList(t, a, b)
+	_, err := openUserArchives()
+	if err == nil || !strings.Contains(err.Error(), a) || !strings.Contains(err.Error(), b) {
+		t.Errorf("err = %v", err)
+	}
+	if _, err := os.Stat(a); !os.IsNotExist(err) {
+		t.Errorf("created %s: %v", a, err)
+	}
+}
+
+func TestArchiveListCreatesOnlyTheDefault(t *testing.T) {
+	root := t.TempDir()
+	first, second := filepath.Join(root, "zettelkasten"), filepath.Join(root, "timeline-zettelkasten")
+	homeList(t, first, second)
+	archives, err := openUserArchives()
+	if err != nil || len(archives) != 2 || !archives[0].exists() || archives[1].exists() {
+		t.Fatalf("%v, %v", archives, err)
+	}
+	if _, err := os.Stat(second); !os.IsNotExist(err) {
+		t.Errorf("created %s: %v", second, err)
+	}
+}
+
 func TestFirstCommandClonesTheRemote(t *testing.T) {
 	remote := bareRemote(t)
 	seed := userArchive(filepath.Join(t.TempDir(), "seed"))

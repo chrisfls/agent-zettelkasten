@@ -80,10 +80,11 @@ func run(command string, args []string) error {
 	if err != nil {
 		return err
 	}
-	a, err := openUserArchive()
+	archives, err := openUserArchives()
 	if err != nil {
 		return err
 	}
+	a := archives[0]
 	switch command {
 	case "new":
 		return newNote(a, dir, args)
