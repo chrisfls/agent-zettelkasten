@@ -317,15 +317,15 @@ func TestSummaryNamesCarryTheScope(t *testing.T) {
 }
 
 func TestSummaryTimeReadsScopedAndBareNames(t *testing.T) {
-	s := scope{name: "git-multistage"}
 	for name, want := range map[string]bool{
 		"git-multistage-2026-11-30.md": true,
 		"2026-11-30.md":                true, // the 0.6.0 name, which sync renames
-		"desktop-2026-11-30.md":        false,
-		"multistage-2026-11-30.md":     false,
+		"desktop-2026-11-30.md":        true, // a renamed folder's name, which sync renames
+		"x2026-11-30.md":               false,
 		"git-multistage-2026-11-30":    false,
+		"git-multistage-2026-11.md":    false,
 	} {
-		if _, ok := s.summaryTime(daily, name); ok != want {
+		if _, ok := summaryTime(daily, name); ok != want {
 			t.Errorf("%s: %v", name, ok)
 		}
 	}

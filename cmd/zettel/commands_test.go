@@ -261,14 +261,14 @@ func TestWhereCommand(t *testing.T) {
 	fm := desc("picom")
 	fm.blocks = []block{{key: "metadata", text: "metadata:\n  component: picom\n"}}
 	w.a.scope("desktop").create(time.Now(), fm, "#steam #steam #picom")
-	write(t, filepath.Join(w.a.dir, "desktop/summaries/monthly/2026/2026-11.md"), "x\n")
+	write(t, filepath.Join(w.a.dir, "desktop/summaries/monthly/2026/desktop-2026-11.md"), "x\n")
 	write(t, filepath.Join(w.a.dir, configFile), "[lint]\ntags = [\"steam\"]\n")
 	out, errs := capture(t)
 	if err := whereCmd(w.a, w.work, nil); err != nil {
 		t.Fatal(err)
 	}
 	got := out.String()
-	for _, want := range []string{"scope: desktop (", "repos: github.com/chrisfls/steam-*", "paths on this machine: ", "latest monthly summary: desktop/summaries/monthly/2026/2026-11.md",
+	for _, want := range []string{"scope: desktop (", "repos: github.com/chrisfls/steam-*", "paths on this machine: ", "latest monthly summary: desktop/summaries/monthly/2026/desktop-2026-11.md",
 		"summarizer: ", "latest notes:", "decision", "Stages, where the work stands (at most one):", "dropped    work cancelled or superseded", "hashtags in use: #", "#steam (1)", "metadata keys in use: component (1)", "hashtags: the tag set and steam"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in\n%s", want, got)

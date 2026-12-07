@@ -118,6 +118,9 @@ func (a archive) syncLocked(read bool) error {
 	if err := a.tidy(changed, time.Now()); err != nil {
 		return err
 	}
+	if err := a.renameSummaries(); err != nil {
+		return err
+	}
 
 	var lastErr error
 	for attempt := range syncAttempts {
@@ -157,6 +160,9 @@ func (a archive) syncLocked(read bool) error {
 					return err
 				}
 				if err := a.tidy(brought, time.Now()); err != nil {
+					return err
+				}
+				if err := a.renameSummaries(); err != nil {
 					return err
 				}
 				if err := a.commit(); err != nil {

@@ -3,7 +3,7 @@
 ## 1. Summary names and the rename
 
 - [x] 1.1 Make `summaryPath` write `<scope>-<key>.md`, make `periods` and `children` parse names by the scope prefix and still accept bare names, and link child summaries with `portableLink`. Verify with tests in `summary_test.go` for a scope named `git-multistage` and for a month that lists `[[desktop-2026-11-30]]`.
-- [ ] 1.2 Add `renameSummaries` as the design describes and call it in `syncLocked` after each tidy. Verify with `sync_test.go` cases: current 0.6.0 summaries are renamed and none is due afterwards, a stale day stays stale, a renamed project folder renames its summaries, and an existing prefixed target wins over the old file.
+- [x] 1.2 Add `renameSummaries` as the design describes and call it in `syncLocked` after each tidy. Verify with `sync_test.go` cases: current 0.6.0 summaries are renamed and none is due afterwards, a stale day stays stale, a renamed project folder renames its summaries, and an existing prefixed target wins over the old file.
 - [ ] 1.3 Make `check` report summaries with an old name, and update the summary layout in `README.md` to `<scope>-<key>.md`. Verify that `mise run check` passes.
 
 ## 2. Archive list

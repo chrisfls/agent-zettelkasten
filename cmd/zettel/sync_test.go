@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -85,7 +86,7 @@ func TestTidyHandWritten(t *testing.T) {
 
 func TestProjectSummaryConflictTakesUpstream(t *testing.T) {
 	one, two := clones(t)
-	rel := "desktop/summaries/daily/2026/2026-12/2026-12-03.md"
+	rel := "desktop/summaries/daily/2026/2026-12/desktop-2026-12-03.md"
 	write(t, filepath.Join(one.dir, rel), "one\n")
 	write(t, filepath.Join(two.dir, rel), "two\n")
 	mustSync(t, one)
@@ -313,5 +314,136 @@ func TestRequirePushStillReads(t *testing.T) {
 	t.Setenv("ZETTEL_REQUIRE_PUSH", "1")
 	if err := run("find", []string{"Kept"}); err != nil {
 		t.Errorf("find: %v", err)
+	}
+}
+
+// summarized0_6 writes November 30 in desktop with its summaries at
+// 2027-01-02, then gives them the names and links that 0.6.0 wrote, and
+// commits that.
+func summarized0_6(t *testing.T, a archive) (note string, now time.Time) {
+	t.Helper()
+	note, err := a.scope("desktop").create(time.Date(2026, 11, 30, 10, 0, 0, 0, time.UTC), desc("Blur"), "Body")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now = time.Date(2027, 1, 2, 0, 0, 0, 0, time.UTC)
+	if n, err := summarizeWith(t, a, now, &fakeModel{}); err != nil || n != 3 {
+		t.Fatalf("wrote %d, %v", n, err)
+	}
+	day, month, year := "desktop/summaries/daily/2026/2026-11/", "desktop/summaries/monthly/2026/", "desktop/summaries/yearly/"
+	os.Rename(filepath.Join(a.dir, day+"desktop-2026-11-30.md"), filepath.Join(a.dir, day+"2026-11-30.md"))
+	monthData := strings.Replace(read(t, a, month+"desktop-2026-11.md"), "[[desktop-2026-11-30]]", "[["+day+"2026-11-30]]", 1)
+	os.Remove(filepath.Join(a.dir, month+"desktop-2026-11.md"))
+	write(t, filepath.Join(a.dir, month+"2026-11.md"), monthData)
+	yearData := regexp.MustCompile("\\[\\[desktop-2026-11\\]\\] `[0-9a-f]+`").ReplaceAllString(read(t, a, year+"desktop-2026.md"), "[["+month+"2026-11]] `"+blobHash([]byte(monthData))+"`")
+	os.Remove(filepath.Join(a.dir, year+"desktop-2026.md"))
+	write(t, filepath.Join(a.dir, year+"2026.md"), yearData)
+	if err := a.commit(); err != nil {
+		t.Fatal(err)
+	}
+	return note, now
+}
+
+func TestSyncRenamesSummariesFrom0_6(t *testing.T) {
+	one, two := clones(t)
+	_, now := summarized0_6(t, one)
+	mustSync(t, one)
+	mustSync(t, two)
+	for _, a := range []archive{one, two} {
+		if got := read(t, a, "desktop/summaries/monthly/2026/desktop-2026-11.md"); !strings.Contains(got, "\n- [[desktop-2026-11-30]] `") {
+			t.Errorf("monthly:\n%s", got)
+		}
+		if got := read(t, a, "desktop/summaries/yearly/desktop-2026.md"); !strings.Contains(got, "\n- [[desktop-2026-11]] `") {
+			t.Errorf("yearly:\n%s", got)
+		}
+		for _, old := range []string{"daily/2026/2026-11/2026-11-30.md", "monthly/2026/2026-11.md", "yearly/2026.md"} {
+			if _, err := os.Stat(filepath.Join(a.dir, "desktop/summaries", old)); !os.IsNotExist(err) {
+				t.Errorf("%s left: %v", old, err)
+			}
+		}
+		if due, err := a.due(now); err != nil || len(due) != 0 {
+			t.Errorf("due after the rename: %v %v", fmtPeriods(due), err)
+		}
+	}
+	if status, _ := one.git("status", "--porcelain"); status != "" {
+		t.Errorf("not committed: %s", status)
+	}
+}
+
+func TestSyncRenameKeepsStaleDayStale(t *testing.T) {
+	one, _ := clones(t)
+	note, now := summarized0_6(t, one)
+	write(t, note, strings.Replace(read(t, one, one.rel(note)), "Body", "Body, edited", 1))
+	monthBefore := read(t, one, "desktop/summaries/monthly/2026/2026-11.md")
+	mustSync(t, one)
+	due, err := one.due(now)
+	if err != nil || fmtPeriods(due) != "daily 2026-11-30" {
+		t.Errorf("due = %v, %v", fmtPeriods(due), err)
+	}
+	hash := regexp.MustCompile("`([0-9a-f]{12})`").FindStringSubmatch
+	if got := read(t, one, "desktop/summaries/monthly/2026/desktop-2026-11.md"); hash(got)[1] != hash(monthBefore)[1] {
+		t.Errorf("recorded hash changed:\n%s", got)
+	}
+}
+
+func TestSyncRenamesSummariesOfRenamedFolder(t *testing.T) {
+	one, _ := clones(t)
+	_, now := summarized0_6(t, one)
+	mustSync(t, one)
+	if err := os.Rename(filepath.Join(one.dir, "desktop"), filepath.Join(one.dir, "linux-desktop")); err != nil {
+		t.Fatal(err)
+	}
+	mustSync(t, one)
+	if got := read(t, one, "linux-desktop/summaries/monthly/2026/linux-desktop-2026-11.md"); !strings.Contains(got, "\n- [[linux-desktop-2026-11-30]] `") {
+		t.Errorf("monthly:\n%s", got)
+	}
+	if got := read(t, one, "linux-desktop/summaries/yearly/linux-desktop-2026.md"); !strings.Contains(got, "\n- [[linux-desktop-2026-11]] `") {
+		t.Errorf("yearly:\n%s", got)
+	}
+	if _, err := os.Stat(filepath.Join(one.dir, "linux-desktop/summaries/daily/2026/2026-11/linux-desktop-2026-11-30.md")); err != nil {
+		t.Error(err)
+	}
+	if due, err := one.due(now); err != nil || len(due) != 0 {
+		t.Errorf("due after the rename: %v %v", fmtPeriods(due), err)
+	}
+}
+
+func TestSyncRenameKeepsExistingTarget(t *testing.T) {
+	one, _ := clones(t)
+	_, now := summarized0_6(t, one)
+	mustSync(t, one)
+	dir := "desktop/summaries/daily/2026/2026-11/"
+	kept := read(t, one, dir+"desktop-2026-11-30.md")
+	write(t, filepath.Join(one.dir, dir+"2026-11-30.md"), "written again by 0.6.0\n")
+	mustSync(t, one)
+	if got := read(t, one, dir+"desktop-2026-11-30.md"); got != kept {
+		t.Errorf("target replaced: %q", got)
+	}
+	if _, err := os.Stat(filepath.Join(one.dir, dir+"2026-11-30.md")); !os.IsNotExist(err) {
+		t.Errorf("old file left: %v", err)
+	}
+	if due, err := one.due(now); err != nil || len(due) != 0 {
+		t.Errorf("due: %v %v", fmtPeriods(due), err)
+	}
+}
+
+func TestSummaryRenamedOnBothMachines(t *testing.T) {
+	one, two := clones(t)
+	summarized0_6(t, one)
+	mustSync(t, one) // renames and pushes
+	if _, err := two.git("pull", "--quiet", "origin", "master"); err != nil {
+		t.Fatal(err)
+	}
+	// two had the 0.6.0 names too: put them back as of before one's push.
+	if _, err := two.git("reset", "--quiet", "--hard", "HEAD~1"); err != nil {
+		t.Fatal(err)
+	}
+	mustSync(t, two)
+	rel := "desktop/summaries/daily/2026/2026-11/desktop-2026-11-30.md"
+	if got, want := read(t, two, rel), read(t, one, rel); got != want {
+		t.Errorf("day = %q, want %q", got, want)
+	}
+	if status, _ := two.git("status", "--porcelain"); status != "" {
+		t.Errorf("dirty: %s", status)
 	}
 }

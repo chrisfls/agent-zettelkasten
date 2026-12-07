@@ -109,7 +109,7 @@ func TestNoteConflictKeepsBothSides(t *testing.T) {
 
 func TestSummaryConflictTakesUpstream(t *testing.T) {
 	one, two := clones(t)
-	rel := "inbox/summaries/daily/2026/2026-12/2026-12-03.md"
+	rel := "inbox/summaries/daily/2026/2026-12/inbox-2026-12-03.md"
 	write(t, filepath.Join(one.dir, rel), "one\n")
 	write(t, filepath.Join(two.dir, rel), "two\n")
 	mustSync(t, one)
