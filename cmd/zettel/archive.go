@@ -289,6 +289,83 @@ func (a archive) check() ([]string, int, error) {
 	return problems, notes, nil
 }
 
+// crossProblems reports what a claims that another listed archive also
+// claims, and a's notes whose repo resolves to another archive. An entry
+// listed in both archives is reported in each.
+func (a archive) crossProblems(archives []archive) ([]string, error) {
+	var all []scope
+	for _, other := range archives {
+		if other.dir != a.dir && !other.exists() {
+			continue
+		}
+		ss, _, err := other.scopes()
+		if err != nil {
+			return nil, err
+		}
+		all = append(all, ss...)
+	}
+	configs := map[string]projectConfig{}
+	for _, s := range all {
+		configs[s.dir], _ = s.loadProject()
+	}
+	var problems []string
+	for _, s := range all {
+		if s.archive.dir != a.dir {
+			continue
+		}
+		for _, list := range []struct {
+			key, file string
+			entries   []string
+		}{{"repos", sharedConfig, configs[s.dir].repos}, {"paths", localConfig, configs[s.dir].paths}} {
+			for _, e := range list.entries {
+				claims, err := claimsElsewhere(archives, a, list.key, e)
+				if err != nil {
+					return nil, err
+				}
+				if len(claims) > 0 {
+					problems = append(problems, fmt.Sprintf("%s/%s: %s is claimed by %s too; keep it in one archive", s.name, list.file, e, joinNames(claims)))
+				}
+			}
+		}
+	}
+
+	ix, err := a.openIndex()
+	if err != nil {
+		return nil, err
+	}
+	defer ix.Close()
+	rows, err := ix.db.Query("SELECT path, repo, branch FROM files WHERE kind != 'file' AND repo != '' ORDER BY path")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var rel, remote, branch string
+		if err := rows.Scan(&rel, &remote, &branch); err != nil {
+			return nil, err
+		}
+		best := noMatch
+		var claims []string
+		here := false
+		for _, s := range all {
+			for _, e := range configs[s.dir].repos {
+				kind := matchEntry(e, remote, branch)
+				if kind < best {
+					best, claims, here = kind, nil, false
+				}
+				if kind == best && kind != noMatch {
+					claims = append(claims, fmt.Sprintf("%s (%s: %s)", s.archive.name(), s.name, e))
+					here = here || s.archive.dir == a.dir
+				}
+			}
+		}
+		if len(claims) > 0 && !here {
+			problems = append(problems, fmt.Sprintf("%s: repo %s resolves to %s; move the note there", rel, repoValue(remote, branch), joinNames(claims)))
+		}
+	}
+	return problems, rows.Err()
+}
+
 func (a archive) rel(path string) string {
 	rel, err := filepath.Rel(a.dir, path)
 	if err != nil {

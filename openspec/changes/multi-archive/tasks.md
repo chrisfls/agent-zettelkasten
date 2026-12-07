@@ -23,7 +23,7 @@
 
 - [x] 4.1 Run `sync`, `summarize` and `check` over every listed archive that exists, each with its own lock and settings, heading the output per archive and joining errors. Verify with `sync_test.go` cases for two archives with their own remotes, one remote offline with and without `ZETTEL_REQUIRE_PUSH=1`, and one summarizer per archive.
 - [x] 4.2 Add `find --all-archives`, which prints one ranked group per archive. Verify with a `search_test.go` case over two archives.
-- [ ] 4.3 Keep inbox filing on sync inside one archive, and add the cross-archive checks to `check`. Verify with `sync_test.go` and `commands_test.go` cases for an overlapping exact entry, an entry under another archive's pattern, and a note whose `repo` resolves to another archive.
+- [x] 4.3 Keep inbox filing on sync inside one archive, and add the cross-archive checks to `check`. Verify with `sync_test.go` and `commands_test.go` cases for an overlapping exact entry, an entry under another archive's pattern, and a note whose `repo` resolves to another archive.
 - [ ] 4.4 Add `--all-archives` to the `usage` text and the README usage section. Verify with `zettel find --help`.
 
 ## 5. Skills

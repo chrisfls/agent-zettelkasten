@@ -573,3 +573,40 @@ func TestFileCommand(t *testing.T) {
 		t.Error("bad name accepted")
 	}
 }
+
+func TestCrossArchiveEntries(t *testing.T) {
+	w := gitWorld(t)
+	b := secondArchive(t)
+	homeList(t, w.a.dir, b.dir)
+	claimRepos(t, w.a, "notes", "github.com/timeline-holdings/core")
+	claimRepos(t, b, inbox, "github.com/timeline-holdings/*")
+	claimRepos(t, w.a, "dots", "github.com/kxress/dots")
+	claimRepos(t, b, "core", "github.com/kxress/dots")
+	out, _ := capture(t)
+
+	if err := run("check", nil); err == nil {
+		t.Error("check exited zero")
+	}
+	got := out.String()
+	for _, want := range []string{
+		// An entry under another archive's pattern, reported where it is.
+		"notes/project.toml: github.com/timeline-holdings/core is claimed by timeline-zettelkasten (inbox: github.com/timeline-holdings/*) too",
+		// An exact entry in both archives, reported in each.
+		"dots/project.toml: github.com/kxress/dots is claimed by timeline-zettelkasten (core: github.com/kxress/dots) too",
+		"core/project.toml: github.com/kxress/dots is claimed by archive (dots: github.com/kxress/dots) too",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("no %q in:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "inbox/project.toml") {
+		t.Errorf("the pattern is reported:\n%s", got)
+	}
+
+	// One archive listed: no cross-archive checks.
+	homeList(t, w.a.dir)
+	out.Reset()
+	if err := run("check", nil); err != nil || strings.Contains(out.String(), "too") {
+		t.Errorf("one archive: %v\n%s", err, out)
+	}
+}

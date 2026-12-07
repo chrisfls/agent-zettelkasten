@@ -547,3 +547,31 @@ func TestSummarizerPerArchive(t *testing.T) {
 		t.Errorf("summarizers called: %v", got)
 	}
 }
+
+func TestInboxFilingStaysInItsArchive(t *testing.T) {
+	w := gitWorld(t)
+	b := secondArchive(t)
+	homeList(t, w.a.dir, b.dir)
+	t.Chdir(t.TempDir())
+	claimRepos(t, b, "core", "github.com/timeline-holdings/*")
+	claimRepos(t, w.a, "blog", "github.com/kxress/blog")
+	fm := desc("Web deploy")
+	fm.repo = "github.com/timeline-holdings/web@master"
+	path, err := w.a.scope(inbox).create(time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC), fm, "Body")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, _ := capture(t)
+
+	if err := run("sync", nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); err != nil || zettelCount(t, b) != 0 {
+		t.Errorf("the note left its archive: %v", err)
+	}
+
+	out.Reset()
+	if err := run("check", nil); err == nil || !strings.Contains(out.String(), w.a.rel(path)+": repo github.com/timeline-holdings/web@master resolves to timeline-zettelkasten (core: github.com/timeline-holdings/*); move the note there") {
+		t.Errorf("check: %v\n%s", err, out)
+	}
+}

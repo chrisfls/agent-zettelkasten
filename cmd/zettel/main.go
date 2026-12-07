@@ -118,6 +118,13 @@ func run(command string, args []string) error {
 			if err != nil {
 				return err
 			}
+			if len(archives) > 1 {
+				cross, err := a.crossProblems(archives)
+				if err != nil {
+					return err
+				}
+				problems = append(problems, cross...)
+			}
 			for _, p := range problems {
 				fmt.Fprintln(stdout, p)
 			}
