@@ -447,3 +447,103 @@ func TestSummaryRenamedOnBothMachines(t *testing.T) {
 		t.Errorf("dirty: %s", status)
 	}
 }
+
+// twoRemoteArchives clones two bare remotes into the archives "archive" and
+// "timeline-zettelkasten", which ZETTEL_HOME lists in that order.
+func twoRemoteArchives(t *testing.T) (a, b archive, remoteA, remoteB string) {
+	t.Helper()
+	remoteA, remoteB = bareRemote(t), bareRemote(t)
+	a = userArchive(filepath.Join(t.TempDir(), "archive"))
+	b = userArchive(filepath.Join(t.TempDir(), "timeline-zettelkasten"))
+	for _, c := range []struct {
+		a      archive
+		remote string
+	}{{a, remoteA}, {b, remoteB}} {
+		if err := initArchive(c.a.dir, c.remote); err != nil {
+			t.Fatal(err)
+		}
+	}
+	homeList(t, a.dir, b.dir)
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	t.Chdir(t.TempDir())
+	return a, b, remoteA, remoteB
+}
+
+// pushed reports whether the remote's master is the archive's HEAD.
+func pushed(t *testing.T, a archive, remote string) bool {
+	t.Helper()
+	local, _ := a.git("rev-parse", "HEAD")
+	there, _ := runGit(remote, "rev-parse", "master")
+	return local != "" && local == there
+}
+
+func TestSyncEveryArchive(t *testing.T) {
+	a, b, remoteA, remoteB := twoRemoteArchives(t)
+	out, errs := capture(t)
+	write(t, filepath.Join(a.dir, "inbox", "a.txt"), "a\n")
+	write(t, filepath.Join(b.dir, "inbox", "b.txt"), "b\n")
+	if err := run("sync", nil); err != nil {
+		t.Fatal(err)
+	}
+	if !pushed(t, a, remoteA) || !pushed(t, b, remoteB) {
+		t.Error("an archive did not reach its own remote")
+	}
+	for _, line := range []string{"archive: archive (" + a.dir + ")", "archive: timeline-zettelkasten (" + b.dir + ")"} {
+		if !strings.Contains(out.String(), line+"\n") {
+			t.Errorf("no %q in %q", line, out)
+		}
+	}
+
+	// One remote offline: a warning that names the archive, and the other
+	// archive still syncs.
+	refusePushes(t, remoteB)
+	write(t, filepath.Join(a.dir, "inbox", "a2.txt"), "a\n")
+	write(t, filepath.Join(b.dir, "inbox", "b2.txt"), "b\n")
+	errs.Reset()
+	if err := run("sync", nil); err != nil {
+		t.Errorf("default mode: %v", err)
+	}
+	if !strings.Contains(errs.String(), "timeline-zettelkasten not synced") || !pushed(t, a, remoteA) || pushed(t, b, remoteB) {
+		t.Errorf("default mode: %q", errs)
+	}
+
+	t.Setenv("ZETTEL_REQUIRE_PUSH", "1")
+	write(t, filepath.Join(a.dir, "inbox", "a3.txt"), "a\n")
+	err := run("sync", nil)
+	if err == nil || !strings.HasPrefix(err.Error(), "timeline-zettelkasten: not synced") || strings.Contains(err.Error(), "archive: ") {
+		t.Errorf("strict mode: %v", err)
+	}
+	if !pushed(t, a, remoteA) {
+		t.Error("strict mode: the reachable archive did not sync")
+	}
+}
+
+func TestSummarizerPerArchive(t *testing.T) {
+	a, b, _, _ := twoRemoteArchives(t)
+	t.Setenv("ZETTEL_SUMMARIZER", "")
+	capture(t)
+	log := filepath.Join(t.TempDir(), "calls")
+	reply := filepath.Join(t.TempDir(), "reply")
+	f := &fakeModel{}
+	body, _ := f.run("")
+	write(t, reply, body)
+	day := time.Date(2020, 1, 1, 10, 0, 0, 0, time.UTC)
+	for _, c := range []archive{a, b} {
+		script := filepath.Join(t.TempDir(), c.name()+".sh")
+		write(t, script, "#!/bin/sh\ncat >/dev/null\necho "+c.name()+" >> '"+log+"'\ncat '"+reply+"'\n")
+		if err := os.Chmod(script, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		write(t, filepath.Join(c.dir, localConfigFile), "summarizer = '"+script+"'\n")
+		if _, err := c.scope(inbox).create(day, desc("Old"), "Body"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := run("summarize", nil); err != nil {
+		t.Fatal(err)
+	}
+	calls, _ := os.ReadFile(log)
+	if got := strings.Fields(string(calls)); !slices.Contains(got, "archive") || !slices.Contains(got, "timeline-zettelkasten") {
+		t.Errorf("summarizers called: %v", got)
+	}
+}

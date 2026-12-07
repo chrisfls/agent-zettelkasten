@@ -96,36 +96,64 @@ func run(command string, args []string) error {
 	case "file":
 		return fileCmd(archives, dir, args)
 	}
-	a := archives[0]
 	if len(args) > 0 {
 		return fmt.Errorf("unexpected argument %q", args[0])
 	}
-	switch command {
-	case "summarize":
-		return summarize(a)
-	case "sync":
-		// Local work is committed; the reason is a warning unless push is required.
-		err := syncWrite(a, "not synced")
-		notice(a)
-		return err
-	case "check":
-		problems, notes, err := a.check()
-		if err != nil {
+	return eachArchive(archives, func(a archive) error {
+		// eachArchive names the archive in a returned error, not in a warning.
+		what := "not synced"
+		if len(archives) > 1 && !requirePush() {
+			what = a.name() + " not synced"
+		}
+		switch command {
+		case "summarize":
+			return summarize(a, what)
+		case "sync":
+			// Local work is committed; the reason is a warning unless push is required.
+			err := syncWrite(a, what)
+			notice(a)
 			return err
+		case "check":
+			problems, notes, err := a.check()
+			if err != nil {
+				return err
+			}
+			for _, p := range problems {
+				fmt.Fprintln(stdout, p)
+			}
+			fmt.Fprintf(stdout, "checked %d notes in %s\n", notes, a.dir)
+			if len(problems) > 0 {
+				return fmt.Errorf("%d problems", len(problems))
+			}
 		}
-		for _, p := range problems {
-			fmt.Fprintln(stdout, p)
+		return nil
+	})
+}
+
+// eachArchive runs fn over every listed archive that exists, headed by its
+// archive line when more than one is listed, and joins the errors.
+func eachArchive(archives []archive, fn func(archive) error) error {
+	var errs []error
+	for i, a := range archives {
+		if i > 0 && !a.exists() {
+			warnf("skipping %s: %v", a.name(), missingError(a))
+			continue
 		}
-		fmt.Fprintf(stdout, "checked %d notes in %s\n", notes, a.dir)
-		if len(problems) > 0 {
-			return fmt.Errorf("%d problems", len(problems))
+		if len(archives) > 1 {
+			fmt.Fprintf(stdout, "archive: %s (%s)\n", a.name(), a.dir)
+		}
+		if err := fn(a); err != nil {
+			if len(archives) > 1 {
+				err = fmt.Errorf("%s: %w", a.name(), err)
+			}
+			errs = append(errs, err)
 		}
 	}
-	return nil
+	return errors.Join(errs...)
 }
 
 // summarize pulls, rebuilds the summaries that are due and syncs them.
-func summarize(u archive) error {
+func summarize(u archive, what string) error {
 	if err := u.sync(); err != nil {
 		warnf("working from the local copy: %v", err)
 	}
@@ -142,7 +170,7 @@ func summarize(u archive) error {
 		}
 	}
 	if n > 0 {
-		return syncWrite(u, "not synced")
+		return syncWrite(u, what)
 	}
 	return nil
 }
