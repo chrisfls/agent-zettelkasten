@@ -1,7 +1,9 @@
 package main
 
 import (
+	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -103,5 +105,51 @@ func TestFuse(t *testing.T) {
 	got := hitPaths(fuse(2, []hit{a, b}, []hit{b, c}))
 	if !slices.Equal(got, []string{"b", "a"}) {
 		t.Error(got)
+	}
+}
+
+func TestFindAllArchives(t *testing.T) {
+	w := gitWorld(t)
+	b := secondArchive(t)
+	archives := []archive{w.a, b}
+	day := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	mine, _ := w.a.scope(inbox).create(day, desc("Deploy the blog"), "How the blog deploys.")
+	theirs, _ := b.scope("core").create(day, desc("Deploy core"), "How core deploys.")
+	if _, err := b.scope("core").create(day.Add(time.Hour), desc("Lunch"), "Nothing here."); err != nil {
+		t.Fatal(err)
+	}
+	rel := func(a archive, path string) string {
+		r, _ := filepath.Rel(a.dir, path)
+		return filepath.ToSlash(r)
+	}
+	out, _ := capture(t)
+
+	if err := find(archives, w.work, []string{"--all-archives", "deploy"}); err != nil {
+		t.Fatal(err)
+	}
+	got := out.String()
+	headA := "archive: archive (" + w.a.dir + ")\nscope: every scope\nquery: "
+	headB := "archive: timeline-zettelkasten (" + b.dir + ")\nscope: every scope\nquery: "
+	i, j := strings.Index(got, headA), strings.Index(got, headB)
+	if i != 0 || j < 0 {
+		t.Fatalf("groups:\n%s", got)
+	}
+	groupA, groupB := got[:j], got[j:]
+	lunch := strings.Index(groupB, "Lunch")
+	if !strings.Contains(groupA, rel(w.a, mine)+"  ") || strings.Contains(groupA, rel(b, theirs)) ||
+		!strings.Contains(groupB, rel(b, theirs)+"  ") || lunch >= 0 && lunch < strings.Index(groupB, "Deploy core") {
+		t.Errorf("groups:\n%s", got)
+	}
+
+	// --links-to a note that one archive holds: the other lists no notes.
+	out.Reset()
+	if err := find(archives, w.work, []string{"--all-archives", "--links-to", filepath.Base(theirs)}); err != nil || strings.Count(out.String(), "no notes\n") != 2 {
+		t.Errorf("--links-to: %v\n%s", err, out)
+	}
+
+	for _, flag := range []string{"--project", "--archive"} {
+		if err := find(archives, w.work, []string{"--all-archives", flag, "core", "deploy"}); err == nil {
+			t.Errorf("--all-archives with %s accepted", flag)
+		}
 	}
 }

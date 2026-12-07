@@ -311,7 +311,7 @@ func find(archives []archive, dir string, args []string) error {
 	flags := flag.NewFlagSet("find", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	var date, linksTo, repo, project, archiveName string
-	var all bool
+	var all, allArchives bool
 	var tags, meta repeated
 	flags.StringVar(&date, "date", "", "a day, month or year, or a range with ..")
 	flags.Var(&tags, "tag", "a front matter tag or hashtag, repeatable")
@@ -321,6 +321,7 @@ func find(archives []archive, dir string, args []string) error {
 	flags.StringVar(&project, "project", "", "search this project, or inbox")
 	flags.StringVar(&archiveName, "archive", "", "search this archive")
 	flags.BoolVar(&all, "all", false, "search every scope")
+	flags.BoolVar(&allArchives, "all-archives", false, "search every scope of every archive")
 	words, err := parseInterleaved(flags, args)
 	if err != nil {
 		return err
@@ -346,6 +347,18 @@ func find(archives []archive, dir string, args []string) error {
 			return value != "" && matchEntry(entry, r, b) != noMatch
 		}
 	}
+	if allArchives {
+		if project != "" || archiveName != "" {
+			return errors.New("--all-archives searches every scope of every archive; drop --project and --archive")
+		}
+		return eachArchive(archives, func(a archive) error {
+			if len(archives) == 1 {
+				fmt.Fprintln(stdout, archiveLine(archives, a, false, resolution{}))
+			}
+			fmt.Fprintln(stdout, "scope: every scope")
+			return search(a, f, words, linksTo, true)
+		})
+	}
 	list, err := namedArchive(archives, archiveName)
 	if err != nil {
 		return err
@@ -357,6 +370,14 @@ func find(archives []archive, dir string, args []string) error {
 	}
 	warnAmbiguous(r, list)
 	f.scopes = scopes
+	fmt.Fprintf(stdout, "%s\nscope: %s\n", archiveLine(archives, a, archiveName != "", r), scopeLine)
+	return search(a, f, words, linksTo, false)
+}
+
+// search prints the notes of one archive that pass the filter, ranked by the
+// query when it has words. With orNone, a --links-to target the archive does
+// not hold lists no notes instead of failing.
+func search(a archive, f noteFilter, words []string, linksTo string, orNone bool) error {
 	readFirst(a)
 	ix, err := a.openIndex()
 	if err != nil {
@@ -368,6 +389,10 @@ func find(archives []archive, dir string, args []string) error {
 		if err != nil {
 			return err
 		}
+		if len(found) == 0 && orNone {
+			fmt.Fprintln(stdout, "no notes")
+			return nil
+		}
 		if len(found) != 1 {
 			return fmt.Errorf("--links-to %q names %d files", linksTo, len(found))
 		}
@@ -377,7 +402,6 @@ func find(archives []archive, dir string, args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(stdout, "%s\nscope: %s\n", archiveLine(archives, a, archiveName != "", r), scopeLine)
 	q := parseQuery(words)
 	if len(q.words) == 0 && len(q.phrases) == 0 {
 		for _, n := range notes {
