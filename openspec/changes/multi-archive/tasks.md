@@ -15,7 +15,7 @@
 
 - [x] 3.1 Extend `resolve` to run its steps over the scopes of every listed archive, return the archive with the scope, and report a tie across archives as ambiguous. Verify with `project_test.go` cases: an owner pattern in one archive's `inbox/project.toml`, an exact entry beating another archive's pattern, a tie across archives, and a tie inside one archive still going to its inbox.
 - [x] 3.2 Add `--archive` to `new`, `where`, `find` and `file`, and make `--project` look only inside the resolved archive. Verify with `commands_test.go` cases for `--archive` with `--project`, and for an unknown archive name listing the names.
-- [ ] 3.3 Make `new` and `file` refuse an ambiguous or missing archive and write nothing, make `file` refuse a source another archive claims, and make read commands warn and use the default archive. Verify with `commands_test.go` cases for each.
+- [x] 3.3 Make `new` and `file` refuse an ambiguous or missing archive and write nothing, make `file` refuse a source another archive claims, and make read commands warn and use the default archive. Verify with `commands_test.go` cases for each.
 - [ ] 3.4 Print the `archive:` line in `new`, `file`, `where` and `find` when more than one archive is listed, and nothing extra with one archive. Verify with a test comparing single-archive output to the 0.6.0 output, and a test for the line's reason.
 - [ ] 3.5 Add `--archive` to the `usage` text and the README usage section. Verify with `zettel new --help`.
 

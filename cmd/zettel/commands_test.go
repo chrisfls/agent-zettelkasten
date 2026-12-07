@@ -171,6 +171,106 @@ func TestArchiveFlag(t *testing.T) {
 	}
 }
 
+// zettelCount counts the notes in an archive's zettels folders.
+func zettelCount(t *testing.T, a archive) int {
+	t.Helper()
+	found, _ := filepath.Glob(filepath.Join(a.dir, "*", "zettels", "*", "*", "*", "*.md"))
+	return len(found)
+}
+
+func TestAmbiguousArchive(t *testing.T) {
+	w := gitWorld(t)
+	b := secondArchive(t)
+	archives := []archive{w.a, b}
+	claimRepos(t, w.a, "dotfiles", "forgejo.dev.kress.wtf/kress/dotfiles")
+	claimRepos(t, b, "dotfiles", "forgejo.dev.kress.wtf/kress/dotfiles")
+	repo := gitRepo(t, filepath.Join(w.work, "dotfiles"), "master", "origin=https://forgejo.dev.kress.wtf/kress/dotfiles.git")
+	out, errs := capture(t)
+	both := "archive (dotfiles: forgejo.dev.kress.wtf/kress/dotfiles) and timeline-zettelkasten (dotfiles: forgejo.dev.kress.wtf/kress/dotfiles)"
+
+	// Writes refuse.
+	for name, args := range map[string][]string{"new": newArgs(t, "Picom"), "new --project": newArgs(t, "Picom", "--project", "dotfiles")} {
+		err := newNote(archives, repo, args)
+		if err == nil || !strings.Contains(err.Error(), both) || !strings.Contains(err.Error(), "--archive") || out.Len() != 0 {
+			t.Errorf("%s: %v %q", name, err, out)
+		}
+	}
+	if err := fileCmd(archives, repo, []string{"notes"}); err == nil || !strings.Contains(err.Error(), both) || out.Len() != 0 {
+		t.Errorf("file: %v %q", err, out)
+	}
+	if n := zettelCount(t, w.a) + zettelCount(t, b); n != 0 {
+		t.Errorf("%d notes written", n)
+	}
+	if _, err := os.Stat(w.a.scope("notes").dir); err == nil {
+		t.Error("file created a project")
+	}
+
+	// --archive settles it.
+	if err := newNote(archives, repo, newArgs(t, "Picom", "--archive", "timeline-zettelkasten")); err != nil || zettelCount(t, b) != 1 {
+		t.Errorf("--archive: %v", err)
+	}
+
+	// Reads warn and use the default archive.
+	out.Reset()
+	if err := find(archives, repo, []string{"picom"}); err != nil || !strings.Contains(errs.String(), both) || !strings.Contains(errs.String(), "reading the default archive, archive") || !strings.Contains(out.String(), "archive: "+w.a.dir+"\n") {
+		t.Errorf("find: %v %q %q", err, out, errs)
+	}
+	errs.Reset()
+	if err := whereCmd(archives, repo, nil); err != nil || !strings.Contains(errs.String(), both) {
+		t.Errorf("where: %v %q", err, errs)
+	}
+}
+
+func TestMissingArchive(t *testing.T) {
+	w := gitWorld(t)
+	missing := userArchive(filepath.Join(t.TempDir(), "timeline-zettelkasten"))
+	archives := []archive{w.a, missing}
+	out, errs := capture(t)
+	wants := missing.dir + " is not a Git repository; clone the timeline-zettelkasten archive into it"
+
+	if err := newNote(archives, w.work, newArgs(t, "Lost")); err == nil || !strings.Contains(err.Error(), wants) || out.Len() != 0 {
+		t.Errorf("new: %v %q", err, out)
+	}
+	if err := fileCmd(archives, w.work, []string{"scratch"}); err == nil || !strings.Contains(err.Error(), wants) {
+		t.Errorf("file: %v", err)
+	}
+	if err := newNote(archives, w.work, newArgs(t, "Lost", "--archive", "timeline-zettelkasten")); err == nil || !strings.Contains(err.Error(), wants) {
+		t.Errorf("new --archive: %v", err)
+	}
+	if _, err := os.Stat(missing.dir); err == nil || zettelCount(t, w.a) != 0 {
+		t.Errorf("wrote something: %v", err)
+	}
+
+	// --archive with the default archive writes; reads skip the missing one.
+	if err := newNote(archives, w.work, newArgs(t, "Found", "--archive", "archive")); err != nil {
+		t.Errorf("new --archive archive: %v", err)
+	}
+	errs.Reset()
+	if err := whereCmd(archives, w.work, nil); err != nil || !strings.Contains(errs.String(), "skipping timeline-zettelkasten: "+wants) {
+		t.Errorf("where: %v %q", err, errs)
+	}
+}
+
+func TestFileRefusesAnotherArchivesSource(t *testing.T) {
+	w := gitWorld(t)
+	b := secondArchive(t)
+	archives := []archive{w.a, b}
+	claimRepos(t, b, inbox, "github.com/timeline-holdings/*")
+	_, _ = capture(t)
+
+	err := fileCmd(archives, w.work, []string{"--archive", "archive", "notes", "github.com/timeline-holdings/core"})
+	if err == nil || !strings.Contains(err.Error(), "github.com/timeline-holdings/core is claimed by timeline-zettelkasten (inbox: github.com/timeline-holdings/*)") {
+		t.Errorf("file: %v", err)
+	}
+	if _, err := os.Stat(w.a.scope("notes").dir); err == nil {
+		t.Error("file created the project")
+	}
+	// An unclaimed source files as before.
+	if err := fileCmd(archives, w.work, []string{"--archive", "archive", "notes", "github.com/chrisfls/scratch"}); err != nil {
+		t.Errorf("unclaimed: %v", err)
+	}
+}
+
 func TestIDsUniqueAcrossScopes(t *testing.T) {
 	a := userArchive(t.TempDir())
 	at := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)

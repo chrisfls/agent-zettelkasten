@@ -98,9 +98,15 @@ func newNote(archives []archive, dir string, args []string) error {
 	if err != nil {
 		return err
 	}
+	if err := requireArchives(list); err != nil {
+		return err
+	}
 	r, err := resolveIn(list, dir, project)
 	if err != nil {
 		return err
+	}
+	if r.ambiguous != "" {
+		return errors.New(r.ambiguous)
 	}
 	a := r.scope.archive
 	body, err := readBody(file)
@@ -161,13 +167,47 @@ func namedArchive(archives []archive, name string) ([]archive, error) {
 		return archives, nil
 	}
 	var names []string
-	for _, a := range archives {
+	for i, a := range archives {
 		if a.name() == name {
+			if i > 0 && !a.exists() {
+				return nil, missingError(a)
+			}
 			return []archive{a}, nil
 		}
 		names = append(names, a.name())
 	}
 	return nil, fmt.Errorf("no archive is named %s; the archives are %s", name, joinNames(names))
+}
+
+func missingError(a archive) error {
+	return fmt.Errorf("%s is not a Git repository; clone the %s archive into it", a.dir, a.name())
+}
+
+// requireArchives refuses a write while a listed archive is missing, as its
+// claims are unknown.
+func requireArchives(archives []archive) error {
+	for _, a := range archives[1:] {
+		if !a.exists() {
+			return missingError(a)
+		}
+	}
+	return nil
+}
+
+// warnMissing warns about each listed archive a read skips.
+func warnMissing(archives []archive) {
+	for _, a := range archives[1:] {
+		if !a.exists() {
+			warnf("skipping %s: %v", a.name(), missingError(a))
+		}
+	}
+}
+
+// warnAmbiguous warns that a read uses the default archive.
+func warnAmbiguous(r resolution, archives []archive) {
+	if r.ambiguous != "" {
+		warnf("%s; reading the default archive, %s", r.ambiguous, archives[0].name())
+	}
 }
 
 // readFirst syncs before a read, fetching at most once a minute, and warns
@@ -294,10 +334,12 @@ func find(archives []archive, dir string, args []string) error {
 	if err != nil {
 		return err
 	}
-	a, scopes, scopeLine, _, err := scopeChoice(list, dir, project, all)
+	warnMissing(list)
+	a, scopes, scopeLine, r, err := scopeChoice(list, dir, project, all)
 	if err != nil {
 		return err
 	}
+	warnAmbiguous(r, list)
 	f.scopes = scopes
 	readFirst(a)
 	ix, err := a.openIndex()
@@ -377,6 +419,7 @@ func whereCmd(archives []archive, dir string, args []string) error {
 	if err != nil {
 		return err
 	}
+	warnMissing(list)
 	for i, a := range list {
 		if i == 0 || a.exists() {
 			readFirst(a)
@@ -386,6 +429,7 @@ func whereCmd(archives []archive, dir string, args []string) error {
 	if err != nil {
 		return err
 	}
+	warnAmbiguous(r, list)
 	s := r.scope
 	a := s.archive
 	fmt.Fprintf(stdout, "archive: %s\nscope: %s (%s), %s\n", a.dir, s.name, s.dir, r.reason)
@@ -529,13 +573,26 @@ func fileCmd(archives []archive, dir string, args []string) error {
 	if err != nil {
 		return err
 	}
+	if err := requireArchives(named); err != nil {
+		return err
+	}
 	a := named[0]
 	if len(named) > 1 {
 		r, err := resolveIn(named, dir, "")
 		if err != nil {
 			return err
 		}
+		if r.ambiguous != "" {
+			return errors.New(r.ambiguous)
+		}
 		a = r.scope.archive
+	}
+	claims, err := claimsElsewhere(archives, a, key, entry)
+	if err != nil {
+		return err
+	}
+	if len(claims) > 0 {
+		return fmt.Errorf("%s is claimed by %s; file it there, or remove that claim first", entry, joinNames(claims))
 	}
 	var target scope
 	if name == inbox {
@@ -597,6 +654,39 @@ func fileCmd(archives []archive, dir string, args []string) error {
 		}
 	}
 	return syncWrite(a, "filed but not synced")
+}
+
+// claimsElsewhere lists the claims on a repository or path entry in the
+// archives other than a that exist.
+func claimsElsewhere(archives []archive, a archive, key, entry string) ([]string, error) {
+	var claims []string
+	for _, other := range archives {
+		if other.dir == a.dir || !other.exists() {
+			continue
+		}
+		scopes, _, err := other.scopes()
+		if err != nil {
+			return nil, err
+		}
+		for _, s := range scopes {
+			cfg, _ := s.loadProject()
+			if key == "paths" {
+				for _, p := range cfg.paths {
+					if within(comparablePath(entry), comparablePath(p)) {
+						claims = append(claims, fmt.Sprintf("%s (%s: %s)", other.name(), s.name, p))
+					}
+				}
+				continue
+			}
+			remote, branch := parseRepo(entry)
+			for _, e := range cfg.repos {
+				if matchEntry(e, remote, branch) != noMatch {
+					claims = append(claims, fmt.Sprintf("%s (%s: %s)", other.name(), s.name, e))
+				}
+			}
+		}
+	}
+	return claims, nil
 }
 
 func sameEntry(key, a, b string) bool {
