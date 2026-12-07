@@ -27,6 +27,14 @@ export ZETTEL_REMOTE_URL=<url>
 zettel where
 ```
 
+To keep several archives, such as one for work, list their folders in `ZETTEL_HOME`, separated as in `PATH`: `:`, or `;` on Windows.
+
+```sh
+export ZETTEL_HOME=~/zettelkasten:~/timeline-zettelkasten
+```
+
+The first folder is the default archive, and the only one that the first command creates or clones; clone the others yourself. Each archive is named after its folder, so two folders with the same name are an error.
+
 Install the plugin in your agent:
 
 ```sh
@@ -60,7 +68,7 @@ A failure shows as an Amp notification. The wrapper sets these defaults. A value
 
 | Variable | Orb default |
 |---|---|
-| `ZETTEL_HOME` | `~/zettelkasten` |
+| `ZETTEL_HOME` | `~/zettelkasten`, one archive |
 | `ZETTEL_REMOTE_URL` | `https://github.com/chrisfls/zettelkasten.git` |
 | `ZETTEL_REQUIRE_PUSH` | `1`, so a write that does not reach GitHub exits with an error |
 | `ZETTEL_SUMMARIZER` | `amp -x -m low` |

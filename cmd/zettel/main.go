@@ -35,7 +35,8 @@ const usage = `usage: zettel <command>
   --help, --version
 
 The archive is ZETTEL_HOME, or zettelkasten in your Documents folder; it is
-created on first use.
+created on first use. ZETTEL_HOME can list several archives, separated as in
+PATH; the first is the default and the only one created.
 
 summarize runs ZETTEL_SUMMARIZER, or
 ` + defaultSummarizer + `,

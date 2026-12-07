@@ -9,7 +9,7 @@
 ## 2. Archive list
 
 - [x] 2.1 Replace `archiveDir` with an archive list parsed by `filepath.SplitList`: base names as archive names, duplicate names fail, and only the first entry is created or cloned. Verify with `archive_test.go` cases for one entry, two entries, empty entries, duplicate names, and a missing second archive.
-- [ ] 2.2 Document the `ZETTEL_HOME` list and its separator in the README settings table and in the `usage` text in `main.go`. Verify that `zettel --help` shows it and that `mise run check` passes.
+- [x] 2.2 Document the `ZETTEL_HOME` list and its separator in the README settings table and in the `usage` text in `main.go`. Verify that `zettel --help` shows it and that `mise run check` passes.
 
 ## 3. Resolution across archives
 
