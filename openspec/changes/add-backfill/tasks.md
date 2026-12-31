@@ -20,7 +20,7 @@
 
 ## 4. Skills and release
 
-- [ ] 4.1 Tell `skills/zettel-search/SKILL.md` how to read a note with `metadata.backfill`. Verify against the "Recall skill" scenarios.
+- [ ] 4.1 Tell `skills/zettel-search/SKILL.md` how to read a note with `metadata.backfill`. Verify against the "Backfilled notes are reports" scenario.
 - [ ] 4.2 Bump the version to 0.8.0 in `cmd/zettel/main.go` and every manifest. Verify that `version_test.go` and `mise run check` pass.
 
 ## Workflow follow-up

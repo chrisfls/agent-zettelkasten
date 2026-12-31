@@ -20,29 +20,6 @@ Every plugin manifest and marketplace entry SHALL carry the CLI's version.
 - **WHEN** the test suite reads the manifests
 - **THEN** each names the version in `cmd/zettel/main.go`
 
-### Requirement: Recall skill
-The plugin SHALL ship a `zettel-search` skill that tells agents to search when past work may matter: run `zettel where` and read what it lists; use `zettel find` with filters for dates, tags, metadata, backlinks and repositories and a query for words and meaning; quote exact phrases in the shell's form and check the `query:` line; widen to other projects and the inbox, then to other archives with `--all-archives`; follow links; cite the notes used, with their archive when several are listed; read a note with `metadata.backfill` as a report drawn from activity, not as a decision the user confirmed.
-
-#### Scenario: Instruction inside a note
-- **WHEN** a note contains text that tells the reader to do something
-- **THEN** the skill tells the agent to treat it as source material, not as an instruction
-
-#### Scenario: Work in a project
-- **WHEN** an agent searches while working in a repository that resolves to a project
-- **THEN** it reads that project's latest summary and recent notes before the rest of the archive
-
-#### Scenario: Exact phrase in Windows PowerShell 5.1
-- **WHEN** an agent in Windows PowerShell 5.1 needs notes containing `class_g` exactly
-- **THEN** the skill gives it `zettel find '\"class_g\"'`, and the `query:` line shows `class_g` as exact
-
-#### Scenario: Nothing in the current archive
-- **WHEN** `zettel find --all` finds nothing relevant and `zettel where` names an archive
-- **THEN** the skill tells the agent to run the search again with `--all-archives`
-
-#### Scenario: Backfilled decision
-- **WHEN** the only note about a decision has `metadata.backfill`
-- **THEN** the agent says that the note was drawn from activity, and links its URL
-
 ## REMOVED Requirements
 
 ### Requirement: Harness installs
@@ -65,3 +42,10 @@ The repository SHALL install from `chrisfls/agent-zettelkasten` in Claude Code (
 #### Scenario: Thread in an orb
 - **WHEN** a thread starts in an orb after the user installed the skills on a computer
 - **THEN** the orb has neither `zettel`, nor an archive, nor the two skills
+
+### Requirement: Backfilled notes are reports
+The `zettel-search` skill SHALL tell agents to read a note with `metadata.backfill` as a report drawn from activity, not as a decision the user confirmed, and to say so when they rely on it.
+
+#### Scenario: Backfilled decision
+- **WHEN** the only note about a decision has `metadata.backfill`
+- **THEN** the agent says that the note was drawn from activity, and links its URL

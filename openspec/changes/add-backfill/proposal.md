@@ -23,7 +23,7 @@ Agents write notes while they work, but not everywhere. An Amp orb must not reac
 ### Modified Capabilities
 
 - `amp-plugin`: every requirement is removed.
-- `agent-plugin`: "No hooks" loses the Amp exception, "Harness installs on a computer" replaces "Harness installs" and drops the publish task, "One version" loses the Amp plugin, and "Recall skill" says how to read a backfilled note.
+- `agent-plugin`: "No hooks" loses the Amp exception, "Harness installs on a computer" replaces "Harness installs" and drops the publish task, "One version" loses the Amp plugin, and "Backfilled notes are reports" is new.
 
 ## Impact
 
