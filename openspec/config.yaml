@@ -15,4 +15,4 @@ rules:
 operations:
   apply:
     guidance:
-      - Commit and push each finished task through `git multistage`, as the overview rule says.
+      - Commit and push each finished task, staging only its files, as the overview rule says.

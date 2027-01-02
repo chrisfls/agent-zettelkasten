@@ -23,6 +23,6 @@ The skills run the `openspec` CLI, which `mise.toml` pins to the version of the 
 
 - Run `mise run check` before committing code. Keep one change in each commit, such as a fix and its test.
 - Keep the version in `cmd/zettel/main.go` and every plugin manifest the same; a test checks it.
-- Stage and commit only with `git multistage` (`add`, `rm`, `commit`). Do not run `git add`, `git commit`, `git rm`, `git mv`, `git stash`, `git restore`, `git reset`, `git checkout` or `git switch`.
+- Stage only the files you changed, by their path, and leave other agents' changes alone.
 - Push after each commit. Do not force-push. If the push is rejected, stop and report it instead of pulling or rebasing.
 - Never create a tag without the user's go-ahead: a tag publishes a release.
